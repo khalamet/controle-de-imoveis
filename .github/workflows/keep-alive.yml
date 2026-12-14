@@ -2,15 +2,43 @@ name: Keep Supabase Ativo
 
 on:
   schedule:
-    - cron: "0 0,12 * * *"
+    - cron: "0 */12 * * *"
   workflow_dispatch:
 
 jobs:
-  ping:
+  heartbeat:
     runs-on: ubuntu-latest
     steps:
-      - name: Conexao real no banco (psql)
+      - name: Escrita real no banco (heartbeat)
         env:
           DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
-          psql "$DATABASE_URL" -c "SELECT 1;" && echo "BANCO ATIVO: conexao real realizada."
+          if [ -z "$DATABASE_URL" ]; then
+            echo "ERRO: secret SUPABASE_DB_URL vazio."
+            exit 1
+          fi
+
+          # Tenta primeiro o pooler de sessão (5432), depois o de transação (6543)
+          OK=0
+          for PORTA in 5432 6543; do
+            URL=$(printf '%s' "$DATABASE_URL" | sed "s/:5432\//: ${PORTA}\//")
+            if psql "$URL" -c "INSERT INTO public.heartbeats (fonte) VALUES ('github-actions');" 2>err_${PORTA}.txt; then
+              echo "HEARTBEAT OK (porta $PORTA)"
+              OK=1
+              break
+            fi
+            echo "--- falha porta $PORTA ---"
+            cat err_${PORTA}.txt
+          done
+
+          if [ "$OK" = "0" ]; then
+            echo "ERRO: nenhuma porta funcionou."
+            exit 1
+          fi
+
+      - name: Verificação
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          URL=$(printf '%s' "$DATABASE_URL" | sed "s/:5432\//:6543\//")
+          psql "$URL" -c "SELECT COUNT(*) AS total_heartbeats FROM public.heartbeats;"

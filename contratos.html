@@ -36,7 +36,7 @@
           <div class="country-card" data-country="PT" role="radio" aria-checked="false" tabindex="0"><span class="flag">🇵🇹</span><div><b>Portugal</b><small>Contrato de arrendamento habitacional</small></div></div>
         </div>
         <div class="section"><div class="section-title"><span class="step">1</span> Imóvel</div><div class="grid">
-          <div class="field full"><label for="imovelSelect">Usar imóvel já cadastrado</label><select id="imovelSelect"><option value="">Preencher manualmente / não selecionar</option></select><div class="hint">A seleção preenche nome e endereço quando disponíveis; revise e complete o restante.</div></div>
+          <div class="field full"><label for="imovelSelect">Usar imóvel já cadastrado</label><select id="imovelSelect"><option value="">Carregando imóveis cadastrados…</option></select><div class="hint" id="propertyLoadStatus" role="status">Buscando imóveis ativos da plataforma.</div></div>
           <div class="field full"><label for="propertyAddress">Endereço completo do imóvel *</label><textarea id="propertyAddress" placeholder="Rua, número, complemento, freguesia/bairro, cidade, região e código postal" required></textarea></div>
           <div class="field full"><label for="propertyDesc">Descrição, identificação registral e anexos</label><textarea id="propertyDesc" placeholder="Tipologia, fração/unidade, matrícula/registro, artigo matricial, licença, garagem, mobília e inventário anexo"></textarea></div>
           <div class="field"><label for="purpose">Finalidade de uso</label><input id="purpose" value="Habitação própria e permanente do arrendatário/locatário e agregado familiar"></div>
@@ -114,11 +114,40 @@
   ids.forEach(id=>$(id).addEventListener('input',render));$('guaranteeType').addEventListener('change',render);
   $('printBtn').addEventListener('click',()=>{if(!validate())return;render();window.print();});
   $('clearBtn').addEventListener('click',()=>{if(!confirm('Limpar todos os dados preenchidos?'))return;ids.forEach(id=>{if(id==='witnesses')$(id).value='2';else if(id==='renewal')$(id).value='Conforme a legislação aplicável';else $(id).value='';});$('reviewed').checked=false;$('imovelSelect').value='';$('purpose').value=country==='BR'?'Residencial, para moradia do(a) locatário(a) e agregado familiar':'Habitação, para residência do(a) arrendatário(a) e agregado familiar';render();});
-  $('imovelSelect').addEventListener('change',()=>{const p=properties.find(x=>String(x.id)===String($('imovelSelect').value));if(!p)return;if(p.endereco)$('propertyAddress').value=p.endereco;if(p.nome&&!val('propertyDesc'))$('propertyDesc').value='Imóvel cadastrado na plataforma: '+p.nome;render();});
+  function aplicarImovel(p){
+    const registro=[p.rgi?`Registro/matrícula: ${p.rgi}`:'',p.iptu?`IPTU/artigo matricial cadastrado: ${p.iptu}`:''].filter(Boolean).join(' | ');
+    const descricao=[p.nome?`Imóvel: ${p.nome}`:'',registro].filter(Boolean).join('\n');
+    const renda=p.valor_aluguel!=null&&p.valor_aluguel!==''?String(Number(p.valor_aluguel)||''):'';
+    const atualizacoes={propertyAddress:p.endereco||'',propertyDesc:descricao,tenants:p.inquilino||'',rent:renda};
+    const conflita=Object.entries(atualizacoes).some(([id,v])=>val(id)&&val(id)!==String(v));
+    if(conflita&&!confirm('Selecionar este imóvel vai substituir endereço, identificação, locatário e valor do aluguel/renda já preenchidos. Continuar?')){$('imovelSelect').value='';return;}
+    Object.entries(atualizacoes).forEach(([id,v])=>$(id).value=String(v));
+    $('propertyLoadStatus').textContent='Dados do imóvel carregados. Confira e edite o que for específico para este novo contrato; prazo, vencimento, pagamento e garantia continuam para preencher.';
+    render();
+  }
+  $('imovelSelect').addEventListener('change',()=>{const selected=$('imovelSelect').value;if(!selected)return;const p=properties.find(x=>String(x.slug)===selected||String(x.id)===selected);if(p)aplicarImovel(p);});
   $('signatureDate').value=todayISO();$('startDate').addEventListener('change',()=>{if(!$('signatureDate').value)$('signatureDate').value=todayISO();});
-  async function init(){const email=localStorage.getItem('usuarioLogado')||'';if(email)$('userPill').textContent=email;if(client){const {data,error}=await client.from('imoveis').select('id,nome,endereco,slug').eq('ativo',true).order('nome');if(!error&&Array.isArray(data)){properties=data;data.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.nome||p.endereco||'Imóvel';$('imovelSelect').appendChild(o);});const requested=new URLSearchParams(location.search).get('id');if(requested){const match=data.find(p=>String(p.id)===requested||String(p.slug)===requested);if(match){$('imovelSelect').value=String(match.id);$('imovelSelect').dispatchEvent(new Event('change'));}}}else{console.warn('Não foi possível carregar a lista de imóveis:',error);}}else{$('imovelSelect').disabled=true;$('imovelSelect').options[0].textContent='Lista indisponível nesta visualização; preencha manualmente';}render();}
+  async function init(){
+    const email=localStorage.getItem('usuarioLogado')||'';
+    if(email)$('userPill').textContent=email;
+    const select=$('imovelSelect');
+    select.innerHTML='';
+    const manual=document.createElement('option');manual.value='';manual.textContent='Não selecionar — preencher manualmente';select.appendChild(manual);
+    if(!client){$('propertyLoadStatus').textContent='A conexão com a base de dados não foi inicializada nesta versão. O preenchimento manual continua disponível.';render();return;}
+    try{
+      const {data,error}=await client.from('imoveis').select('*').eq('ativo',true).order('nome');
+      if(error){console.error('Falha ao buscar imóveis:',error);$('propertyLoadStatus').textContent='Não foi possível carregar os imóveis cadastrados. Verifique a conexão/permissões do Supabase; ainda é possível preencher manualmente.';render();return;}
+      properties=Array.isArray(data)?data:[];
+      if(!properties.length){$('propertyLoadStatus').textContent='Nenhum imóvel ativo encontrado. Você pode preencher os dados do imóvel manualmente.';render();return;}
+      properties.forEach(p=>{const o=document.createElement('option');o.value=String(p.slug||p.id||'');o.textContent=p.nome||p.endereco||'Imóvel cadastrado';select.appendChild(o);});
+      $('propertyLoadStatus').textContent=`${properties.length} imóvel(is) ativo(s) carregado(s). Ao selecionar, endereço, identificação, locatário e aluguel/renda serão preenchidos quando existirem no cadastro.`;
+      const requested=new URLSearchParams(location.search).get('id');
+      if(requested){const match=properties.find(p=>String(p.slug)===requested||String(p.id)===requested);if(match){select.value=String(match.slug||match.id||'');select.dispatchEvent(new Event('change'));}}
+    }catch(err){console.error('Falha inesperada ao carregar imóveis:',err);$('propertyLoadStatus').textContent='Erro inesperado ao consultar os imóveis cadastrados. O preenchimento manual continua disponível.';}
+    render();
+  }
   setCountry('BR');init();
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6cfb4c78aa9bd85',t:'MTc5Nzc4MDgxNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6cfb4c78aa9bd85',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6cfc7ca5ee00c61',t:'MTc5Nzc4MTU5Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6cfc7ca5ee00c61',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>

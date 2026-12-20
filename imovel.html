@@ -1,467 +1,106 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <title>Detalhes do Imóvel</title>
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-
-  <style>
-
-    *{
-      margin:0;
-      padding:0;
-      box-sizing:border-box;
-      font-family:Arial,sans-serif;
-    }
-
-    ::-webkit-scrollbar{ width:10px; height:10px; }
-    ::-webkit-scrollbar-track{ background:#e2e8f0; }
-    ::-webkit-scrollbar-thumb{
-      background:#94a3b8;
-      border-radius:999px;
-      border:2px solid #e2e8f0;
-    }
-    ::-webkit-scrollbar-thumb:hover{ background:#64748b; }
-
-    body{
-      background:#f1f5f9;
-      padding:40px;
-    }
-
-    .box{
-      background:white;
-      max-width:900px;
-      margin:auto;
-      padding:40px;
-      border-radius:20px;
-      box-shadow:0 10px 25px rgba(0,0,0,0.08);
-    }
-
-    .aviso-arquivado{
-      background:rgba(245,158,11,0.12);
-      border:1px solid rgba(245,158,11,0.4);
-      color:#92400e;
-      padding:14px 18px;
-      border-radius:12px;
-      margin-bottom:24px;
-      font-size:14px;
-      display:flex;
-      align-items:center;
-      gap:10px;
-    }
-
-    h1{
-      margin-bottom:35px;
-      color:#0f172a;
-      font-size:36px;
-    }
-
-    h2{
-      color:#0f172a;
-      font-size:20px;
-      margin:35px 0 18px 0;
-      padding-top:25px;
-      border-top:1px solid #e2e8f0;
-    }
-
-    .campo{
-      margin-bottom:25px;
-    }
-
-    .campo label{
-      display:block;
-      margin-bottom:8px;
-      font-weight:bold;
-      color:#334155;
-    }
-
-    .campo input,
-    .campo textarea,
-    .campo select{
-      width:100%;
-      padding:14px;
-      border-radius:12px;
-      border:1px solid #cbd5e1;
-      font-size:16px;
-    }
-
-    textarea{
-      min-height:120px;
-      resize:vertical;
-    }
-
-    .foto-preview{
-      width:100%;
-      max-height:300px;
-      object-fit:cover;
-      border-radius:14px;
-      margin-bottom:14px;
-      display:block;
-    }
-
-    .foto-acoes{
-      display:flex;
-      gap:10px;
-      flex-wrap:wrap;
-    }
-
-    .reajuste-box{
-      border-radius:12px;
-      padding:16px 18px;
-      font-size:14.5px;
-      line-height:1.6;
-      margin-bottom:18px;
-    }
-
-    .reajuste-ok{
-      background:rgba(22,163,74,0.1);
-      border:1px solid rgba(22,163,74,0.35);
-      color:#166534;
-    }
-
-    .reajuste-proximo{
-      background:rgba(245,158,11,0.12);
-      border:1px solid rgba(245,158,11,0.4);
-      color:#92400e;
-    }
-
-    .reajuste-pendente{
-      background:rgba(220,38,38,0.1);
-      border:1px solid rgba(220,38,38,0.4);
-      color:#991b1b;
-    }
-
-    .reajuste-neutro{
-      background:#f1f5f9;
-      border:1px solid #cbd5e1;
-      color:#475569;
-    }
-
-    .doc-linha-upload{
-      display:flex;
-      gap:12px;
-      flex-wrap:wrap;
-      align-items:flex-end;
-      margin-bottom:18px;
-    }
-
-    .doc-linha-upload .campo{
-      margin-bottom:0;
-      flex:1;
-      min-width:180px;
-    }
-
-    .doc-item{
-      display:flex;
-      align-items:center;
-      gap:12px;
-      flex-wrap:wrap;
-      background:#f8fafc;
-      border:1px solid #e2e8f0;
-      border-radius:12px;
-      padding:12px 14px;
-      margin-bottom:10px;
-    }
-
-    .doc-badge{
-      padding:4px 10px;
-      border-radius:999px;
-      font-size:12px;
-      font-weight:bold;
-      color:white;
-      flex-shrink:0;
-    }
-
-    .doc-roxo{ background:#7c3aed; }
-    .doc-ambar{ background:#d97706; }
-    .doc-azul{ background:#2563eb; }
-    .doc-verde{ background:#16a34a; }
-    .doc-teal{ background:#0d9488; }
-    .doc-cinza{ background:#64748b; }
-
-    .doc-info{
-      flex:1;
-      min-width:160px;
-    }
-
-    .doc-nome{
-      color:#0f172a;
-      font-size:14.5px;
-      font-weight:bold;
-      word-break:break-all;
-    }
-
-    .doc-data{
-      color:#64748b;
-      font-size:12px;
-    }
-
-    .doc-acoes{
-      display:flex;
-      gap:8px;
-    }
-
-    .doc-acoes a,
-    .doc-acoes button{
-      padding:8px 14px;
-      border-radius:8px;
-      font-size:13px;
-      text-decoration:none;
-      cursor:pointer;
-      border:none;
-      color:white;
-    }
-
-    .doc-abrir{ background:#2563eb; }
-    .doc-excluir{ background:#dc2626; }
-
-    .botoes{
-      display:flex;
-      gap:15px;
-      margin-top:35px;
-      flex-wrap:wrap;
-    }
-
-    .botoes button{
-      flex:1;
-      min-width:160px;
-    }
-
-    button{
-      padding:14px 22px;
-      border:none;
-      border-radius:12px;
-      color:white;
-      font-size:16px;
-      cursor:pointer;
-      transition:filter 0.2s;
-    }
-
-    button:hover{ filter:brightness(1.1); }
-
-    .salvar{ background:#16a34a; }
-    .voltar{ background:#0f172a; }
-    .upload{ background:#2563eb; }
-    .remover{ background:#dc2626; }
-    .carneleao{ background:#7c3aed; }
-    .portaldasfinancas{ background:#ea580c; }
-    .arquivar{ background:#b45309; }
-    .reajuste-btn{ background:#0d9488; }
-
-    .status{
-      margin-top:25px;
-      font-weight:bold;
-    }
-
-    #camposAluguel{
-      display:none;
-    }
-
-    .linkContrato{
-      display:inline-block;
-      margin-top:12px;
-      color:#2563eb;
-      text-decoration:none;
-      font-weight:bold;
-    }
-
-    .vazio-docs{
-      color:#64748b;
-      font-size:14px;
-      padding:10px 0;
-    }
-
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Detalhes do imóvel | Patrimônio Familiar</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#0d1626;--sidebar:#0a1120;--surface:#0f1a2e;--surface-2:#101a2c;--surface-3:#16233b;--line:rgba(255,255,255,.08);--text:#e2e8f0;--muted:#94a3b8;--gold:#f59e0b;--gold-soft:rgba(245,158,11,.12);--blue:#3b82f6;--red:#ef4444;--green:#22c55e;--radius:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Arial,Helvetica,sans-serif;min-height:100vh}button,input,textarea,select{font:inherit}button,a{-webkit-tap-highlight-color:transparent}.app-shell{min-height:100vh}.sidebar{position:fixed;inset:0 auto 0 0;width:260px;padding:24px 16px;background:var(--sidebar);border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:20}.logo-area{display:flex;align-items:center;gap:12px;padding:0 8px 22px}.logo-icon{width:44px;height:44px;flex:0 0 44px;border-radius:12px;display:grid;place-items:center;background:var(--gold-soft);border:1px solid rgba(245,158,11,.35);color:var(--gold)}.logo-icon svg{width:24px;height:24px}.logo-title{font-size:16px;font-weight:700;color:#fff}.logo-sub{font-size:12px;color:var(--muted);margin-top:2px}.sidebar nav{display:grid;gap:2px}.nav-item{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:4px;border-radius:10px;color:#cbd5e1;font-size:15px;text-decoration:none;transition:background .2s,color .2s,transform .2s}.nav-item svg{width:20px;height:20px;flex:0 0 20px}.nav-item:hover{background:rgba(255,255,255,.05);color:#fff;transform:translateX(2px)}.nav-item.active{background:#1b2a44;color:#fff;font-weight:700}.sidebar-footer{margin-top:auto;padding:18px 8px 0;color:#64748b;font-size:12px;line-height:1.55}.sidebar-footer svg{display:block;width:100%;height:44px;opacity:.2;margin-bottom:8px}.workspace{margin-left:260px;min-height:100vh}.topbar{height:68px;padding:0 34px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:rgba(10,17,32,.86);backdrop-filter:blur(16px);position:sticky;top:0;z-index:10}.breadcrumb{font-size:13px;color:#94a3b8}.breadcrumb strong{color:#e2e8f0;font-weight:600}.account{display:flex;align-items:center;gap:10px;color:#cbd5e1;font-size:13px}.account-avatar{width:34px;height:34px;border-radius:50%;background:#1b2a44;color:#fbbf24;display:grid;place-items:center;font-weight:700}.main-content{max-width:1600px;margin:0 auto;padding:30px 34px 56px}.page-header{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:32px 34px;margin-bottom:22px;overflow:hidden;border:1px solid var(--line);border-radius:22px;background:linear-gradient(110deg,rgba(8,13,25,.94),rgba(8,13,25,.78)),url('assets/logo.png') center 44%/cover no-repeat;box-shadow:0 24px 60px rgba(0,0,0,.18)}.page-header:after{content:"";position:absolute;width:280px;height:280px;right:12%;top:-190px;border-radius:50%;background:rgba(245,158,11,.12);filter:blur(20px);pointer-events:none}.header-copy,.header-actions{position:relative;z-index:1}.eyebrow{color:#fbbf24;text-transform:uppercase;letter-spacing:.16em;font-size:11px;font-weight:800;margin:0 0 7px}.page-header h1{font-size:clamp(27px,3vw,38px);line-height:1.15;letter-spacing:-.025em;color:#fff;margin:0}.hero-address{display:flex;align-items:center;gap:8px;color:#b6c2d4;margin-top:9px;max-width:760px;overflow-wrap:anywhere}.hero-address svg{width:17px;height:17px;flex:0 0 auto;color:#fbbf24}.header-actions{display:flex;gap:10px;flex-shrink:0}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 15px;border:1px solid transparent;border-radius:10px;color:#fff;font-weight:700;font-size:13px;text-decoration:none;cursor:pointer;transition:transform .18s,background .18s,border-color .18s,box-shadow .18s}.btn:hover{transform:translateY(-2px)}.btn:active{transform:translateY(0) scale(.98)}.btn svg{width:17px;height:17px}.btn-primary{background:var(--gold);color:#111827;box-shadow:0 8px 18px rgba(245,158,11,.18)}.btn-primary:hover{background:#fbbf24;box-shadow:0 10px 22px rgba(245,158,11,.25)}.btn-soft{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.12);color:#e2e8f0}.btn-soft:hover{background:rgba(255,255,255,.08)}.btn-danger{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.25);color:#fca5a5}.btn-blue{background:#2563eb}.btn-purple{background:#7c3aed}.btn-orange{background:#c2410c}.btn-teal{background:#0f766e}.btn-upload{background:#1d4ed8}.aviso-arquivado{display:flex;align-items:center;gap:11px;padding:14px 17px;margin-bottom:18px;border:1px solid rgba(245,158,11,.35);border-radius:13px;background:rgba(245,158,11,.09);color:#fde68a;font-size:13px}.property-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,.75fr);align-items:start;gap:20px}.main-column,.side-column{display:grid;gap:18px;min-width:0}.panel-card{background:linear-gradient(180deg,rgba(15,26,46,.98),rgba(15,26,46,.92));border:1px solid var(--line);border-radius:var(--radius);padding:23px;box-shadow:0 12px 32px rgba(0,0,0,.11);animation:card-arrive .45s ease-out both}.main-column .panel-card:nth-child(2){animation-delay:60ms}.main-column .panel-card:nth-child(3){animation-delay:110ms}.side-column .panel-card:nth-child(2){animation-delay:80ms}@keyframes card-arrive{from{transform:translateY(10px)}to{transform:translateY(0)}}.section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:19px}.section-heading h2{margin:0;color:#fff;font-size:17px;letter-spacing:-.01em}.section-heading p{margin:4px 0 0;color:var(--muted);font-size:12px}.section-icon{width:36px;height:36px;flex:0 0 36px;border-radius:11px;display:grid;place-items:center;color:#fbbf24;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.17)}.section-icon svg{width:19px;height:19px}.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 16px}.campo{min-width:0;margin:0}.campo.full{grid-column:1/-1}.campo label{display:block;margin:0 0 7px;color:#cbd5e1;font-size:12px;font-weight:700;letter-spacing:.01em}.campo input,.campo textarea,.campo select{display:block;width:100%;min-height:44px;padding:11px 13px;border:1px solid #2b3d58;border-radius:10px;background:#0a1120;color:#e2e8f0;font-size:14px;outline:none;transition:border-color .18s,box-shadow .18s,background .18s}.campo textarea{min-height:88px;resize:vertical;line-height:1.5}.campo input::placeholder,.campo textarea::placeholder{color:#64748b}.campo input:focus,.campo textarea:focus,.campo select:focus{border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.12);background:#0c1526}.campo input[type=file]{padding:9px;color:#94a3b8}.campo input[type=file]::file-selector-button{margin-right:12px;padding:7px 10px;border:0;border-radius:7px;background:#1b2a44;color:#e2e8f0;font-weight:700;cursor:pointer}.campo select{appearance:auto}.rental-panel{margin-top:2px}#camposAluguel{display:none}.reajuste-box{border-radius:12px;padding:14px 16px;font-size:13px;line-height:1.6;margin:0 0 14px}.reajuste-ok{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.22);color:#bbf7d0}.reajuste-proximo{background:rgba(245,158,11,.09);border:1px solid rgba(245,158,11,.27);color:#fde68a}.reajuste-pendente{background:rgba(239,68,68,.09);border:1px solid rgba(239,68,68,.25);color:#fecaca}.reajuste-neutro{background:rgba(148,163,184,.08);border:1px solid rgba(148,163,184,.16);color:#cbd5e1}.reajuste-btn{margin-bottom:20px;background:#0f766e}.photo-card{padding:15px}.photo-stage{position:relative;min-height:240px;overflow:hidden;border-radius:14px;background:radial-gradient(ellipse at 75% 10%,rgba(245,158,11,.16),transparent 36%),linear-gradient(145deg,#1e293b,#101a2c 66%,#0a1120);display:grid;place-items:center}.photo-stage:before,.photo-stage:after{content:"";position:absolute;border:1px solid rgba(255,255,255,.05);border-radius:50%;width:240px;height:240px;transform:rotate(-25deg) scaleX(1.4)}.photo-stage:after{width:185px;height:185px;transform:rotate(30deg) scaleX(1.5)}.photo-placeholder{position:relative;z-index:1;display:grid;place-items:center;text-align:center;color:#94a3b8;font-size:12px;gap:8px;padding:20px}.photo-placeholder svg{width:48px;height:48px;color:rgba(245,158,11,.8)}.foto-preview{position:absolute;inset:0;z-index:2;width:100%;height:100%;max-height:none;object-fit:cover;border-radius:14px;display:block}.photo-controls{padding:16px 5px 2px}.photo-controls .campo{margin-bottom:12px}.foto-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.foto-acoes button{width:100%}.summary-card{padding:20px 22px}.summary-title{color:#94a3b8;text-transform:uppercase;letter-spacing:.12em;font-size:10px;font-weight:800}.summary-status{display:flex;align-items:center;gap:9px;margin:10px 0 17px;font-size:18px;font-weight:700;color:#fff}.status-dot{width:9px;height:9px;border-radius:50%;background:#64748b;box-shadow:0 0 0 4px rgba(148,163,184,.1)}.summary-status[data-status="Alugado"] .status-dot{background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.12)}.summary-status[data-status="Disponível"] .status-dot{background:#f59e0b;box-shadow:0 0 0 4px rgba(245,158,11,.12)}.summary-rent-label{color:#94a3b8;font-size:11px}.summary-rent{margin-top:3px;color:#fff;font-size:24px;line-height:1.2;font-weight:800;letter-spacing:-.02em}.summary-divider{height:1px;background:var(--line);margin:17px 0}.summary-note{color:#94a3b8;font-size:12px;line-height:1.5}.doc-linha-upload{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:18px}.doc-linha-upload .campo{flex:1;min-width:180px}.doc-linha-upload button{flex:0 0 auto}.doc-item{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#101a2c;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:9px}.doc-badge{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;color:white;flex-shrink:0}.doc-roxo{background:#7c3aed}.doc-ambar{background:#b45309}.doc-azul{background:#2563eb}.doc-verde{background:#15803d}.doc-teal{background:#0f766e}.doc-cinza{background:#475569}.doc-info{flex:1;min-width:160px}.doc-nome{color:#e2e8f0;font-size:13px;font-weight:700;word-break:break-word}.doc-data{color:#94a3b8;font-size:11px}.doc-acoes{display:flex;gap:8px}.doc-acoes a,.doc-acoes button{padding:7px 11px;border-radius:8px;font-size:12px;text-decoration:none;cursor:pointer;border:1px solid transparent;color:white}.doc-abrir{background:#1d4ed8}.doc-excluir{background:#b91c1c}.vazio-docs{color:#94a3b8;font-size:13px;padding:8px 0}.contract-link{display:inline-flex;margin-top:12px;padding:10px 13px;border-radius:9px;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.25);color:#93c5fd;text-decoration:none;font-weight:700;font-size:13px}.actions-card{padding:19px 22px}.botoes{display:flex;gap:10px;flex-wrap:wrap;margin:0}.botoes button{flex:1 1 150px;min-width:150px}.botoes .salvar{background:var(--gold);color:#111827}.botoes .voltar{background:#1b2a44;color:#e2e8f0}.botoes .upload{background:#1d4ed8}.botoes .remover{background:#b91c1c}.botoes .carneleao{background:#6d28d9}.botoes .portaldasfinancas{background:#c2410c}.botoes .arquivar{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.25);color:#fca5a5}.status{margin-top:14px;min-height:20px;color:#86efac;font-weight:700;font-size:13px}.linkContrato{display:inline-flex;margin-top:12px;padding:9px 12px;border:1px solid rgba(59,130,246,.25);border-radius:9px;background:rgba(59,130,246,.1);color:#93c5fd;text-decoration:none;font-weight:700}.hidden{display:none!important}
+@media(max-width:1120px){.main-content{padding:24px}.property-layout{grid-template-columns:minmax(0,1.2fr) minmax(270px,.8fr)}}
+@media(max-width:920px){.property-layout{grid-template-columns:1fr}.side-column{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.photo-card{grid-row:span 2}}
+@media(max-width:760px){.sidebar{position:static;width:100%;min-height:0;padding:12px}.logo-area{padding:0 6px 10px}.sidebar nav{display:flex;overflow-x:auto;gap:2px}.nav-item{white-space:nowrap;padding:9px 11px;margin:0;font-size:13px}.nav-item:hover{transform:none}.sidebar-footer{display:none}.workspace{margin-left:0}.topbar{height:54px;padding:0 16px}.main-content{padding:18px 14px 36px}.page-header{padding:23px 20px;align-items:flex-start;flex-direction:column;border-radius:16px}.header-actions{width:100%}.header-actions .btn{flex:1}.side-column{grid-template-columns:1fr}.photo-card{grid-row:auto}.photo-stage{min-height:220px}.panel-card{padding:18px}.field-grid{gap:12px}.doc-linha-upload{display:grid;grid-template-columns:1fr}.doc-linha-upload .campo{min-width:0}.doc-linha-upload button{width:100%}}
+@media(max-width:540px){.field-grid{grid-template-columns:1fr}.campo.full{grid-column:auto}.section-heading{margin-bottom:15px}.photo-stage{min-height:190px}.foto-acoes{grid-template-columns:1fr}.doc-item{align-items:flex-start}.doc-acoes{width:100%}.doc-acoes>*{flex:1;text-align:center}.account{font-size:11px}.main-content{padding-inline:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
 </head>
 <body>
-
-<div class="box">
-
-  <div class="aviso-arquivado" id="avisoArquivado" style="display:none">
-    ⚠️ Este imóvel está arquivado e não aparece mais no painel principal. Os lançamentos antigos continuam preservados.
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="logo-area"><div class="logo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5"/></svg></div><div><div class="logo-title">Patrimônio Familiar</div><div class="logo-sub">Gestão de Imóveis</div></div></div>
+    <nav>
+      <a class="nav-item active" href="painel.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5"/></svg><span>Imóveis</span></a>
+      <a class="nav-item" href="contratos.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8M8 9h2"/></svg><span>Contratos</span></a>
+      <a class="nav-item" href="usuarios.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M17.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M16.5 14.6c2.6.3 4.4 2 5 4.9"/></svg><span>Usuários</span></a>
+      <a class="nav-item" href="relatorios.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-8M10 20V4M16 20v-6M22 20H2"/></svg><span>Relatórios</span></a>
+      <a class="nav-item" href="sugestoes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.6 1 1.5 1 2.5h6c0-1 .3-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg><span>Sugestões</span></a>
+      <a class="nav-item" href="configuracoes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg><span>Configurações</span></a>
+    </nav>
+    <div class="sidebar-footer"><svg viewBox="0 0 200 60" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M0 55 45 22l30 24 35-32 40 40 50-24"/><path d="M60 55v-14h16v14"/></svg>Mais que imóveis,<br>é o nosso futuro.</div>
+  </aside>
+  <div class="workspace">
+    <div class="topbar"><div class="breadcrumb"><strong>Imóveis</strong> &nbsp;/&nbsp; Detalhes do imóvel</div><div class="account"><span class="account-avatar" id="avatarTopo">U</span><span id="usuarioTopo">Área autenticada</span></div></div>
+    <main class="main-content">
+      <header class="page-header">
+        <div class="header-copy"><p class="eyebrow">Patrimônio familiar · Ficha do imóvel</p><h1 id="titulo">Carregando...</h1><div class="hero-address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="heroAddress">Carregando endereço...</span></div></div>
+        <div class="header-actions"><button class="btn btn-soft" onclick="voltar()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>Voltar</button><button class="btn btn-primary" onclick="window.location.href='contratos.html'+window.location.search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>Gerar contrato</button></div>
+      </header>
+      <div class="aviso-arquivado" id="avisoArquivado" style="display:none">⚠️ <span>Este imóvel está arquivado e não aparece mais no painel principal. Os lançamentos antigos continuam preservados.</span></div>
+      <div class="property-layout">
+        <div class="main-column">
+          <section class="panel-card">
+            <div class="section-heading"><div><h2>Cadastro do imóvel</h2><p>Endereço, identificação e posição patrimonial.</p></div><div class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5"/></svg></div></div>
+            <div class="field-grid">
+              <div class="campo full"><label for="nome">Nome do imóvel</label><input type="text" id="nome" oninput="toggleAluguel();document.getElementById('titulo').innerText=this.value||'Imóvel sem nome'"></div>
+              <div class="campo full"><label for="endereco">Endereço completo</label><textarea id="endereco" oninput="document.getElementById('heroAddress').innerText=this.value||'Endereço não informado'"></textarea></div>
+              <div class="campo"><label for="rgi">Matrícula RGI</label><input type="text" id="rgi"></div>
+              <div class="campo"><label for="iptu">Inscrição IPTU</label><input type="text" id="iptu"></div>
+              <div class="campo full"><label for="saldo_devedor">Saldo devedor para quitação <span>(R$)</span></label><input type="text" id="saldo_devedor" placeholder="Ex.: 180.000,00 — deixe vazio se quitado"></div>
+            </div>
+          </section>
+          <section class="panel-card rental-panel">
+            <div class="section-heading"><div><h2>Locação e recebimentos</h2><p>Ocupação atual, renda e acompanhamento de reajustes.</p></div><div class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6M7 16h3"/></svg></div></div>
+            <div class="field-grid"><div class="campo"><label for="alugado">Situação da locação</label><select id="alugado" onchange="toggleAluguel()"><option value="nao">Disponível / não alugado</option><option value="sim">Alugado</option></select></div></div>
+            <div id="camposAluguel">
+              <div class="field-grid">
+                <div class="campo"><label for="valor_aluguel">Valor do aluguel</label><input type="text" id="valor_aluguel" oninput="atualizarResumoLocacao()"></div>
+                <div class="campo"><label for="inquilino">Inquilino atual</label><input type="text" id="inquilino"></div>
+                <div class="campo"><label for="ultimo_pagamento">Último pagamento</label><input type="date" id="ultimo_pagamento"></div>
+                <div class="campo"><label for="data_assinatura">Data de assinatura do contrato</label><input type="date" id="data_assinatura" onchange="atualizarReajuste()"></div>
+                <div class="campo"><label for="data_ultimo_reajuste">Último reajuste realizado</label><input type="date" id="data_ultimo_reajuste" onchange="atualizarReajuste()"></div>
+                <div class="campo full"><div class="reajuste-box reajuste-neutro" id="reajusteBox"></div><button class="btn reajuste-btn" onclick="marcarReajuste()">Marcar reajuste como realizado</button></div>
+                <div class="campo full"><label for="contratoArquivo">Contrato de aluguel vigente</label><input type="file" id="contratoArquivo" accept=".pdf,.doc,.docx"><button class="btn btn-upload" style="margin-top:10px" onclick="uploadContrato()">Enviar contrato</button><div id="contratoAtual"></div><button class="btn btn-danger" style="margin-top:10px" onclick="removerContrato()">Remover contrato</button></div>
+              </div>
+            </div>
+          </section>
+          <section class="panel-card">
+            <div class="section-heading"><div><h2>Documentos do imóvel</h2><p>Reúna matrículas, escritura, IPTU e outros arquivos em um só lugar.</p></div><div class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16h14V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg></div></div>
+            <div class="doc-linha-upload">
+              <div class="campo"><label for="docTipo">Tipo de documento</label><select id="docTipo"><option value="RGI">RGI / Matrícula</option><option value="Escritura">Escritura</option><option value="IPTU">IPTU / Carnê</option><option value="Contrato">Contrato</option><option value="Comprovante">Comprovante</option><option value="Outro">Outro</option></select></div>
+              <div class="campo"><label for="docArquivo">Arquivo</label><input type="file" id="docArquivo"></div>
+              <button class="btn btn-upload" onclick="uploadDocumento()">Enviar documento</button>
+            </div>
+            <div id="listaDocumentos"><div class="vazio-docs">Carregando documentos...</div></div>
+          </section>
+          <section class="panel-card actions-card">
+            <div class="section-heading"><div><h2>Ações do imóvel</h2><p>Salve alterações ou acesse as ferramentas relacionadas.</p></div></div>
+            <div class="botoes">
+              <button class="btn salvar" onclick="salvar()">Salvar alterações</button>
+              <button class="btn btn-upload" id="btnRecibo" style="display:none" onclick="emitirRecibo()">Emitir recibo PDF</button>
+              <button class="btn btn-purple" id="btnCarneLeao" style="display:none" onclick="abrirCarneLeao()">Meu Carnê-Leão</button>
+              <button class="btn btn-orange" id="btnPortalFinancas" style="display:none" onclick="abrirPortalFinancas()">Portal das Finanças</button>
+              <button class="btn btn-danger" id="btnArquivar" onclick="arquivarImovel()">Arquivar imóvel</button>
+            </div>
+            <div class="status" id="status" role="status" aria-live="polite"></div>
+          </section>
+        </div>
+        <aside class="side-column">
+          <section class="panel-card summary-card">
+            <div class="summary-title">Resumo da unidade</div><div class="summary-status" id="heroStatus" data-status="Disponível"><span class="status-dot"></span><span id="heroStatusText">Disponível</span></div>
+            <div class="summary-rent-label">Valor mensal do aluguel</div><div class="summary-rent" id="heroRent">—</div>
+            <div class="summary-divider"></div><div class="summary-note">Dados do cadastro atualizados conforme as alterações salvas no imóvel.</div>
+          </section>
+          <section class="panel-card photo-card">
+            <div class="section-heading"><div><h2>Foto do imóvel</h2><p>Imagem principal para reconhecer o ativo.</p></div></div>
+            <div class="photo-stage"><div class="photo-placeholder" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m5 21 19-15 19 15M10 19v22h28V19M19 41V28h10v13"/><path d="M33 10h5v6"/></svg><span>Adicione uma foto para personalizar a ficha</span></div><img id="fotoPreview" class="foto-preview" style="display:none" alt="Foto do imóvel"></div>
+            <div class="photo-controls"><div class="campo"><label for="fotoArquivo">Selecionar imagem</label><input type="file" id="fotoArquivo" accept="image/*"></div><div class="foto-acoes"><button class="btn btn-upload" onclick="uploadFoto()">Enviar foto</button><button class="btn btn-danger" onclick="removerFoto()">Remover foto</button></div></div>
+          </section>
+        </aside>
+      </div>
+    </main>
   </div>
-
-  <h1 id="titulo">Carregando...</h1>
-
-  <div class="campo">
-    <label>Foto do imóvel</label>
-    <img id="fotoPreview" class="foto-preview" style="display:none">
-    <input type="file" id="fotoArquivo" accept="image/*">
-    <div class="foto-acoes" style="margin-top:12px">
-      <button class="upload" onclick="uploadFoto()">Enviar foto</button>
-      <button class="remover" onclick="removerFoto()">Remover foto</button>
-    </div>
-  </div>
-
-  <div class="campo">
-    <label>Nome do imóvel</label>
-    <input type="text" id="nome" oninput="toggleAluguel()">
-  </div>
-
-  <div class="campo">
-    <label>Endereço</label>
-    <textarea id="endereco"></textarea>
-  </div>
-
-  <div class="campo">
-    <label>Matrícula RGI</label>
-    <input type="text" id="rgi">
-  </div>
-
-  <div class="campo">
-    <label>Matrícula IPTU</label>
-    <input type="text" id="iptu">
-  </div>
-
-  <div class="campo">
-    <label>Saldo devedor para quitação (R$)</label>
-    <input type="text" id="saldo_devedor" placeholder="Ex: 180.000,00 (deixe vazio se quitado)">
-  </div>
-
-  <div class="campo">
-    <label>Alugado?</label>
-    <select id="alugado" onchange="toggleAluguel()">
-      <option value="nao">Não</option>
-      <option value="sim">Sim</option>
-    </select>
-  </div>
-
-  <div id="camposAluguel">
-
-    <div class="campo">
-      <label>Valor do aluguel</label>
-      <input type="text" id="valor_aluguel">
-    </div>
-
-    <div class="campo">
-      <label>Último pagamento</label>
-      <input type="date" id="ultimo_pagamento">
-    </div>
-
-    <div class="campo">
-      <label>Inquilino atual</label>
-      <input type="text" id="inquilino">
-    </div>
-
-    <div class="campo">
-      <label>Data de assinatura do contrato</label>
-      <input type="date" id="data_assinatura" onchange="atualizarReajuste()">
-    </div>
-
-    <div class="campo">
-      <label>Último reajuste realizado</label>
-      <input type="date" id="data_ultimo_reajuste" onchange="atualizarReajuste()">
-    </div>
-
-    <div class="reajuste-box reajuste-neutro" id="reajusteBox"></div>
-
-    <button
-      class="reajuste-btn"
-      style="margin-bottom:25px"
-      onclick="marcarReajuste()">
-      Marcar reajuste como realizado
-    </button>
-
-    <div class="campo">
-      <label>Contrato de aluguel</label>
-      <input type="file" id="contratoArquivo">
-
-      <button
-        class="upload"
-        style="margin-top:12px"
-        onclick="uploadContrato()">
-        Upload contrato
-      </button>
-
-      <div id="contratoAtual"></div>
-
-      <button
-        class="remover"
-        style="margin-top:15px"
-        onclick="removerContrato()">
-        Remover contrato
-      </button>
-    </div>
-
-  </div>
-
-  <h2>Documentos do imóvel</h2>
-
-  <div class="doc-linha-upload">
-
-    <div class="campo">
-      <label>Tipo de documento</label>
-      <select id="docTipo">
-        <option value="RGI">RGI / Matrícula</option>
-        <option value="Escritura">Escritura</option>
-        <option value="IPTU">IPTU / Carnê</option>
-        <option value="Contrato">Contrato</option>
-        <option value="Comprovante">Comprovante</option>
-        <option value="Outro">Outro</option>
-      </select>
-    </div>
-
-    <div class="campo">
-      <label>Arquivo</label>
-      <input type="file" id="docArquivo">
-    </div>
-
-    <button class="upload" onclick="uploadDocumento()">
-      Enviar documento
-    </button>
-
-  </div>
-
-  <div id="listaDocumentos">
-    <div class="vazio-docs">Carregando documentos...</div>
-  </div>
-
-  <div class="botoes">
-
-    <button class="salvar" onclick="salvar()">Salvar</button>
-
-    <button
-      class="upload"
-      id="btnRecibo"
-      style="display:none"
-      onclick="emitirRecibo()">
-      Emitir recibo PDF
-    </button>
-
-    <button
-      class="carneleao"
-      id="btnCarneLeao"
-      style="display:none"
-      onclick="abrirCarneLeao()">
-      Meu Carnê-Leão
-    </button>
-
-    <button
-      class="portaldasfinancas"
-      id="btnPortalFinancas"
-      style="display:none"
-      onclick="abrirPortalFinancas()">
-      Portal das Finanças
-    </button>
-
-    <button
-      class="arquivar"
-      id="btnArquivar"
-      onclick="arquivarImovel()">
-      Arquivar imóvel
-    </button>
-
-    <button class="voltar" onclick="voltar()">Voltar</button>
-    <button class="voltar" onclick="window.location.href='contratos.html'+window.location.search">Gerar contrato</button>
-
-  </div>
-
-  <div class="status" id="status"></div>
-
 </div>
 
 <script>
@@ -469,6 +108,12 @@
   if(localStorage.getItem("logado") !== "sim"){
     window.location.href = "index.html";
   }
+
+  const usuarioAtual = localStorage.getItem("usuarioLogado") || "Área autenticada";
+  const usuarioTopo = document.getElementById("usuarioTopo");
+  const avatarTopo = document.getElementById("avatarTopo");
+  if(usuarioTopo) usuarioTopo.textContent = usuarioAtual;
+  if(avatarTopo) avatarTopo.textContent = (usuarioAtual.trim()[0] || "U").toUpperCase();
 
   const SUPABASE_URL =
     "https://xkiswuhpgbifjshjmuvf.supabase.co";
@@ -630,6 +275,23 @@
            slugTexto.includes("porto");
   }
 
+  function atualizarResumoLocacao(){
+    const alugado = document.getElementById("alugado")?.value === "sim";
+    const status = document.getElementById("heroStatus");
+    const statusTexto = document.getElementById("heroStatusText");
+    const valorEl = document.getElementById("heroRent");
+    if(!status || !statusTexto || !valorEl) return;
+    status.dataset.status = alugado ? "Alugado" : "Disponível";
+    statusTexto.textContent = alugado ? "Alugado" : "Disponível";
+    const valor = document.getElementById("valor_aluguel")?.value || "";
+    if(!alugado){ valorEl.textContent = "—"; return; }
+    const numero = parseValor(valor);
+    if(numero == null){ valorEl.textContent = valor ? valor : "Valor não informado"; return; }
+    valorEl.textContent = verificarPorto()
+      ? new Intl.NumberFormat("pt-PT", {style:"currency", currency:"EUR"}).format(numero)
+      : formatarBRL(numero);
+  }
+
   function toggleAluguel(){
 
     const alugado =
@@ -648,6 +310,7 @@
       document.getElementById("btnPortalFinancas");
 
     const isPorto = verificarPorto();
+    atualizarResumoLocacao();
 
     if(alugado === "sim"){
 
@@ -696,9 +359,11 @@
         .style.display = "none";
     }
 
-    document.getElementById("titulo").innerText = data.nome;
-    document.getElementById("nome").value = data.nome;
-    document.getElementById("endereco").value = data.endereco;
+    document.getElementById("titulo").innerText = data.nome || "Imóvel sem nome";
+    document.title = (data.nome || "Detalhes do imóvel") + " | Patrimônio Familiar";
+    document.getElementById("nome").value = data.nome || "";
+    document.getElementById("endereco").value = data.endereco || "";
+    document.getElementById("heroAddress").innerText = data.endereco || "Endereço não informado";
     document.getElementById("rgi").value = data.rgi;
     document.getElementById("iptu").value = data.iptu;
 
@@ -1265,6 +930,8 @@ Deseja continuar?`;
 
     document.getElementById("status").innerText =
       "Alterações salvas com sucesso.";
+    document.getElementById("heroAddress").innerText =
+      document.getElementById("endereco").value || "Endereço não informado";
 
     toggleAluguel();
     atualizarReajuste();
@@ -1277,6 +944,5 @@ Deseja continuar?`;
   carregarImovel();
 
 </script>
-
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6d0533aa9f298a5',t:'MTc5Nzc4NzMwNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6d0533aa9f298a5',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>

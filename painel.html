@@ -268,8 +268,27 @@
 
     /* ---------- GRADE DE IMÓVEIS ---------- */
 
+    .grade-toolbar{
+      padding:24px 40px 0;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+    }
+    .grade-toolbar h2{ margin:0; color:#fff; font-size:18px; }
+    .grade-toolbar p{ margin:4px 0 0; color:#8fa3bb; font-size:13px; }
+    .btn-adicionar-imovel{
+      display:inline-flex; align-items:center; justify-content:center; gap:9px;
+      padding:11px 16px; border:1px solid rgba(245,158,11,.35); border-radius:10px;
+      background:#f59e0b; color:#111827; font-size:14px; font-weight:800;
+      cursor:pointer; transition:transform .18s,background .18s,box-shadow .18s;
+      box-shadow:0 8px 18px rgba(245,158,11,.14); white-space:nowrap;
+    }
+    .btn-adicionar-imovel:hover{ background:#fbbf24; transform:translateY(-2px); }
+    .btn-adicionar-imovel svg{ width:18px; height:18px; }
+    .feedback-novo{display:none;margin:14px 40px 0;padding:11px 14px;border:1px solid rgba(34,197,94,.25);border-radius:10px;background:rgba(34,197,94,.08);color:#bbf7d0;font-size:13px}
     .grade{
-      padding:32px 40px;
+      padding:22px 40px 32px;
       display:grid;
       gap:24px;
       grid-template-columns:repeat(auto-fill, minmax(250px, 1fr));
@@ -439,6 +458,36 @@
       font-size:16px;
     }
 
+    .modal-novo-imovel{
+      position:fixed; inset:0; z-index:200; display:none; align-items:center; justify-content:center;
+      padding:20px; background:rgba(2,6,15,.76); backdrop-filter:blur(8px);
+    }
+    .modal-novo-imovel.aberto{ display:flex; }
+    .modal-card{
+      width:min(100%,620px); max-height:min(90vh,760px); overflow:auto;
+      background:#0f1a2e; border:1px solid rgba(255,255,255,.1); border-radius:18px;
+      box-shadow:0 28px 90px rgba(0,0,0,.48); animation:modal-in .22s ease-out both;
+    }
+    @keyframes modal-in{from{transform:translateY(8px) scale(.99)}to{transform:translateY(0) scale(1)}}
+    .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:22px 24px;border-bottom:1px solid rgba(255,255,255,.08)}
+    .modal-head h2{margin:0;color:#fff;font-size:21px}
+    .modal-head p{margin:6px 0 0;color:#94a3b8;font-size:13px;line-height:1.5}
+    .modal-close{width:36px;height:36px;border:1px solid rgba(255,255,255,.1);border-radius:9px;background:#16233b;color:#cbd5e1;font-size:20px;cursor:pointer}
+    .modal-form{padding:22px 24px}
+    .modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+    .modal-field.full{grid-column:1/-1}
+    .modal-field label{display:block;margin-bottom:7px;color:#cbd5e1;font-size:12px;font-weight:700}
+    .modal-field input,.modal-field textarea{width:100%;padding:12px 13px;border:1px solid #2b3f5d;border-radius:10px;background:#0a1120;color:#e2e8f0;font:14px Arial,sans-serif;outline:none}
+    .modal-field textarea{min-height:90px;resize:vertical}
+    .modal-field input:focus,.modal-field textarea:focus{border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.12)}
+    .modal-field input::placeholder,.modal-field textarea::placeholder{color:#64748b}
+    .modal-error{display:none;margin-top:14px;padding:10px 12px;border-radius:9px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:#fecaca;font-size:13px;line-height:1.45}
+    .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;padding-top:17px;border-top:1px solid rgba(255,255,255,.08)}
+    .modal-actions button{padding:11px 15px;border:0;border-radius:9px;font-weight:700;cursor:pointer}
+    .modal-cancel{background:#1b2a44;color:#e2e8f0}
+    .modal-submit{background:#f59e0b;color:#111827}
+    .modal-submit:disabled{opacity:.6;cursor:wait}
+
     /* ---------- RESPONSIVO ---------- */
 
     @media (max-width: 860px){
@@ -450,8 +499,20 @@
       .topo{ padding:20px; flex-direction:column; align-items:flex-start; }
       .topo-dir{ align-self:flex-end; }
       .grade{ padding:20px; }
+      .grade-toolbar{ padding:18px 20px 0; }
       .alertas-wrap{ padding:16px 20px 0 20px; }
     }
+    @media (max-width:580px){
+      .grade-toolbar{align-items:stretch;flex-direction:column;}
+      .btn-adicionar-imovel{width:100%;}
+      .modal-grid{grid-template-columns:1fr;}
+      .modal-field.full{grid-column:auto;}
+      .modal-form{padding:18px;}
+      .modal-head{padding:18px;}
+      .modal-actions{flex-direction:column-reverse;}
+      .modal-actions button{width:100%;}
+    }
+    @media (prefers-reduced-motion:reduce){.modal-card{animation:none}.btn-adicionar-imovel{transition:none}}
 
   </style>
 </head>
@@ -575,6 +636,15 @@
 
   </header>
 
+  <div class="grade-toolbar">
+    <div><h2>Seus imóveis</h2><p>Cadastre um novo ativo ou abra uma ficha para editar os detalhes.</p></div>
+    <button class="btn-adicionar-imovel" type="button" onclick="abrirModalNovoImovel()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Adicionar imóvel
+    </button>
+  </div>
+
+  <div class="feedback-novo" id="feedbackNovoImovel" role="status" aria-live="polite"></div>
   <div class="alertas-wrap" id="alertas"></div>
 
   <section class="grade" id="grade">
@@ -582,6 +652,25 @@
   </section>
 
 </main>
+
+<div class="modal-novo-imovel" id="modalNovoImovel" aria-hidden="true" onclick="if(event.target===this)fecharModalNovoImovel()">
+  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="tituloNovoImovel">
+    <header class="modal-head">
+      <div><h2 id="tituloNovoImovel">Adicionar imóvel</h2><p>Crie a ficha inicial do imóvel. Você poderá completar os dados, fotos e documentos depois.</p></div>
+      <button class="modal-close" type="button" aria-label="Fechar" onclick="fecharModalNovoImovel()">×</button>
+    </header>
+    <form class="modal-form" id="formNovoImovel" onsubmit="criarImovel(event)">
+      <div class="modal-grid">
+        <div class="modal-field full"><label for="novoNome">Nome do imóvel *</label><input id="novoNome" name="nome" required maxlength="120" placeholder="Ex.: Apartamento Tijuca"></div>
+        <div class="modal-field full"><label for="novoEndereco">Endereço completo *</label><textarea id="novoEndereco" name="endereco" required maxlength="500" placeholder="Rua, número, complemento, bairro, cidade e CEP"></textarea></div>
+        <div class="modal-field"><label for="novoRgi">Matrícula RGI</label><input id="novoRgi" name="rgi" maxlength="120" placeholder="Opcional"></div>
+        <div class="modal-field"><label for="novoIptu">Inscrição IPTU</label><input id="novoIptu" name="iptu" maxlength="120" placeholder="Opcional"></div>
+      </div>
+      <div class="modal-error" id="erroNovoImovel" role="alert"></div>
+      <div class="modal-actions"><button class="modal-cancel" type="button" onclick="fecharModalNovoImovel()">Cancelar</button><button class="modal-submit" id="btnSalvarNovoImovel" type="submit">Criar imóvel</button></div>
+    </form>
+  </section>
+</div>
 
 <script>
 
@@ -684,6 +773,85 @@
     localStorage.removeItem("usuarioLogado");
     window.location.href = "index.html";
   }
+
+  function abrirModalNovoImovel(){
+    const modal = document.getElementById("modalNovoImovel");
+    const erro = document.getElementById("erroNovoImovel");
+    document.getElementById("formNovoImovel").reset();
+    erro.style.display = "none";
+    modal.classList.add("aberto");
+    modal.setAttribute("aria-hidden", "false");
+    setTimeout(() => document.getElementById("novoNome").focus(), 60);
+  }
+
+  function fecharModalNovoImovel(){
+    const modal = document.getElementById("modalNovoImovel");
+    modal.classList.remove("aberto");
+    modal.setAttribute("aria-hidden", "true");
+  }
+
+  async function criarImovel(event){
+    event.preventDefault();
+    const botao = document.getElementById("btnSalvarNovoImovel");
+    const erroBox = document.getElementById("erroNovoImovel");
+    erroBox.style.display = "none";
+    const nome = document.getElementById("novoNome").value.trim();
+    const endereco = document.getElementById("novoEndereco").value.trim();
+    if(!nome || !endereco){
+      erroBox.textContent = "Informe o nome e o endereço do imóvel.";
+      erroBox.style.display = "block";
+      return;
+    }
+    const slugBase = nome.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+      .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "imovel";
+    const slug = slugBase + "-" + Date.now().toString(36);
+    const novo = {
+      slug: slug,
+      nome: nome,
+      endereco: endereco,
+      rgi: document.getElementById("novoRgi").value.trim() || null,
+      iptu: document.getElementById("novoIptu").value.trim() || null,
+      ativo: true,
+      alugado: false,
+      saldo_devedor: null,
+      valor_aluguel: null,
+      ultimo_pagamento: null,
+      inquilino: null,
+      data_assinatura: null,
+      data_ultimo_reajuste: null,
+      foto_url: null,
+      contrato_url: null
+    };
+    botao.disabled = true;
+    botao.textContent = "Criando...";
+    try{
+      const { error } = await supabaseClient.from("imoveis").insert(novo);
+      if(error){
+        erroBox.textContent = "Não foi possível cadastrar o imóvel: " + error.message;
+        erroBox.style.display = "block";
+        return;
+      }
+      fecharModalNovoImovel();
+      const feedback = document.getElementById("feedbackNovoImovel");
+      feedback.textContent = "Imóvel cadastrado. A ficha já está disponível na lista abaixo.";
+      feedback.style.display = "block";
+      setTimeout(() => { feedback.style.display = "none"; }, 5000);
+      await carregarImoveis();
+    }catch(err){
+      erroBox.textContent = "Falha de conexão ao cadastrar. Verifique sua conexão e tente novamente.";
+      erroBox.style.display = "block";
+      console.error(err);
+    }finally{
+      botao.disabled = false;
+      botao.textContent = "Criar imóvel";
+    }
+  }
+
+  document.addEventListener("keydown", event => {
+    if(event.key === "Escape" && document.getElementById("modalNovoImovel").classList.contains("aberto")){
+      fecharModalNovoImovel();
+    }
+  });
 
   function abrirImovel(slug){
     window.location.href =

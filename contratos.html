@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gerador de contratos | Patrimônio Familiar</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
 <style>
 :root{--navy:#0f1a2e;--navy2:#17243b;--green:#16a34a;--mint:#dcfce7;--ink:#172033;--muted:#64748b;--line:#e2e8f0;--bg:#f3f6fb;--white:#fff;--amber:#fff7e6}
 *{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:var(--bg);color:var(--ink);min-height:100vh;display:flex}.sidebar{width:250px;background:var(--navy);color:#cbd5e1;min-height:100vh;padding:24px 16px;display:flex;flex-direction:column;flex-shrink:0}.logo-area{display:flex;align-items:center;gap:12px;padding:0 8px 30px}.logo-icon{width:40px;height:40px;border-radius:12px;background:var(--green);display:grid;place-items:center;color:white}.logo-icon svg{width:22px}.logo-title{font-weight:700;color:white;font-size:15px}.logo-sub{font-size:11px;color:#94a3b8;margin-top:4px}.sidebar nav{display:grid;gap:6px}.nav-item{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;color:#cbd5e1;font-size:14px;cursor:pointer;text-decoration:none}.nav-item svg{width:19px;height:19px;flex-shrink:0}.nav-item:hover{background:#ffffff0c}.nav-item.active{background:#16a34a;color:white}.sidebar-footer{margin-top:auto;color:#94a3b8;font-size:12px;line-height:1.5;padding:20px 10px 0}.main{min-width:0;flex:1;padding:28px 34px 50px}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:24px}.eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#15803d;font-weight:800;margin-bottom:8px}.top h1{font-size:28px;margin:0 0 8px;color:#102039}.top p{margin:0;color:var(--muted);line-height:1.5}.user-pill{background:#fff;border:1px solid var(--line);padding:10px 14px;border-radius:999px;color:#334155;font-size:13px;white-space:nowrap}.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(320px,.8fr);gap:22px;align-items:start}.card{background:#fff;border:1px solid #e5eaf1;border-radius:16px;box-shadow:0 8px 24px #12213a0a}.card-head{padding:20px 22px 15px;border-bottom:1px solid #edf1f5}.card-head h2{font-size:17px;margin:0 0 5px}.card-head p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}.form-body{padding:20px 22px}.country-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}.country-card{border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;display:flex;align-items:center;gap:12px;transition:.18s}.country-card.selected{border-color:var(--green);background:#f0fdf4;box-shadow:0 0 0 2px #16a34a1a}.flag{font-size:22px}.country-card b{display:block;font-size:14px}.country-card small{display:block;color:var(--muted);margin-top:4px}.section{padding:19px 0;border-top:1px solid #edf1f5}.section:first-of-type{border-top:0}.section-title{font-size:14px;font-weight:800;margin-bottom:13px;display:flex;gap:9px;align-items:center}.step{width:24px;height:24px;border-radius:50%;background:#eaf7ee;color:#15803d;display:grid;place-items:center;font-size:12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{min-width:0}.field.full{grid-column:1/-1}.field label{display:block;font-size:12px;font-weight:700;color:#334155;margin:0 0 6px}.field input,.field select,.field textarea{width:100%;border:1px solid #d9e1ea;border-radius:9px;padding:10px 11px;background:white;color:#172033;font-size:13px;outline:none}.field textarea{min-height:76px;resize:vertical;line-height:1.5}.field input:focus,.field select:focus,.field textarea:focus{border-color:#16a34a;box-shadow:0 0 0 3px #16a34a18}.hint{font-size:11px;color:#64748b;margin-top:5px;line-height:1.4}#propertyLoadStatus{margin-top:8px;padding:9px 10px;border:1px solid #dbe4ee;border-radius:8px;background:#f8fafc;color:#475569;font-size:12px;line-height:1.45}.checkline{display:flex;align-items:flex-start;gap:8px;font-size:12px;color:#475569;line-height:1.5;margin-top:12px}.checkline input{margin-top:2px}.actions{display:flex;gap:10px;justify-content:flex-end;padding-top:18px;border-top:1px solid #edf1f5}.btn{border:0;border-radius:9px;padding:11px 16px;font-weight:700;font-size:13px;cursor:pointer}.btn-primary{background:#16a34a;color:white}.btn-primary:hover{background:#15803d}.btn-light{background:#f1f5f9;color:#334155}.preview-card{position:sticky;top:18px;overflow:hidden}.preview-head{display:flex;align-items:center;justify-content:space-between;padding:17px 18px;border-bottom:1px solid #edf1f5}.preview-head h2{font-size:15px;margin:0}.preview-head span{font-size:11px;color:#15803d;background:#f0fdf4;padding:6px 8px;border-radius:99px}.preview{padding:21px 22px;max-height:calc(100vh - 190px);overflow:auto;font:12px/1.65 Georgia,serif;color:#263244;white-space:normal}.preview h3{text-align:center;font-size:15px;line-height:1.4;letter-spacing:.035em;margin:0 0 18px;color:#13243c}.preview h4{font:700 12px Arial,sans-serif;margin:18px 0 5px;color:#13243c}.preview p{margin:7px 0;text-align:justify}.preview .placeholder{color:#94a3b8;font-style:italic}.preview .signature{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:34px 22px;text-align:center}.signature div{border-top:1px solid #718096;padding-top:7px;font:11px Arial,sans-serif;min-height:40px}.preview-note{padding:12px 16px;background:var(--amber);border-top:1px solid #f3dfb3;font-size:11px;color:#744d0a;line-height:1.5}.hidden{display:none!important}.toast{position:fixed;bottom:18px;right:18px;background:#102039;color:#fff;padding:13px 17px;border-radius:10px;box-shadow:0 8px 25px #0002;z-index:20;max-width:350px;font-size:13px}.tag{font-size:10px;color:#7c2d12;background:#fff7ed;padding:4px 7px;border-radius:99px;margin-left:auto}
@@ -12,16 +13,52 @@
 @media(max-width:760px){body{display:block}.sidebar{width:100%;min-height:auto;padding:12px;display:block}.logo-area{padding:0 6px 10px}.sidebar nav{display:flex;overflow-x:auto}.nav-item{white-space:nowrap;padding:10px}.nav-item .nav-texto{display:inline!important}.sidebar-footer{display:none}.main{padding:22px 14px 40px}.top{display:block}.user-pill{display:inline-block;margin-top:14px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.country-grid{grid-template-columns:1fr 1fr}.form-body{padding:16px}.card-head{padding:16px}.actions{flex-wrap:wrap}.btn{flex:1}.preview{padding:17px}}
 @media print{body{display:block;background:#fff}.sidebar,.top,.layout>.card:first-child,.preview-head,.preview-note{display:none!important}.main{padding:0}.layout{display:block}.preview-card{border:0;box-shadow:none;position:static}.preview{max-height:none;overflow:visible;padding:0 12mm;color:#111;font-size:11pt}.preview h3{font-size:14pt}.preview h4{font-size:11pt}.preview p{line-height:1.55} @page{size:A4;margin:18mm 17mm}}
 </style>
+<style>
+/* Tema alinhado às demais telas do sistema (azul-noite e detalhe âmbar). */
+:root{--navy:#0a1120;--navy2:#101a2c;--green:#f59e0b;--mint:rgba(245,158,11,.12);--ink:#e2e8f0;--muted:#94a3b8;--line:#26364e;--bg:#0d1626;--white:#0f1a2e;--amber:#211b12}
+body{background:var(--bg);color:var(--ink)}
+.sidebar{width:260px;background:#0a1120;border-right:1px solid rgba(255,255,255,.06);padding:24px 16px}
+.logo-area{padding-bottom:22px}
+.logo-icon{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);color:#f59e0b}
+.nav-item{padding:12px 14px;margin-bottom:6px;font-size:15px}
+.nav-item.active{background:#1b2a44;color:#fff;font-weight:700}
+.main{padding:28px 34px 50px}
+.eyebrow{color:#f59e0b}
+.top h1,.card-head h2,.section-title,.preview-head h2{color:#fff}
+.top p,.card-head p{color:#b6c2d4}
+.user-pill{background:#101a2c;border-color:#26364e;color:#cbd5e1}
+.card{background:#0f1a2e;border-color:rgba(255,255,255,.07);box-shadow:none}
+.card-head,.section,.actions,.preview-head{border-color:rgba(255,255,255,.09)}
+.country-card{color:#e2e8f0}
+.country-card.selected{border-color:#f59e0b;background:rgba(245,158,11,.08);box-shadow:0 0 0 2px rgba(245,158,11,.12)}
+.country-card small,.hint{color:#94a3b8}
+.step{background:rgba(245,158,11,.14);color:#fbbf24}
+.field label{color:#cbd5e1}
+.field input,.field select,.field textarea{background:#0a1120;color:#e2e8f0;border-color:#334155}
+.field input::placeholder,.field textarea::placeholder{color:#64748b}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.16)}
+#propertyLoadStatus{background:#101a2c;border-color:#334155;color:#cbd5e1}
+.checkline{color:#cbd5e1}
+.btn-primary{background:#f59e0b;color:#111827}.btn-primary:hover{background:#fbbf24}
+.btn-light{background:#1b2a44;color:#e2e8f0}
+.preview-head span{color:#fbbf24;background:rgba(245,158,11,.12)}
+.preview{background:#fff;color:#263244;border-radius:4px;margin:16px;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+.preview-note{background:rgba(245,158,11,.09);border-top-color:rgba(245,158,11,.25);color:#fde68a}
+.tag{color:#fcd34d;background:rgba(245,158,11,.12)}
+@media(max-width:760px){.sidebar{width:100%;padding:12px}.main{padding:22px 14px 40px}}
+@media print{.preview{margin:0;box-shadow:none;border-radius:0}}
+</style>
 </head>
 <body>
 <aside class="sidebar">
   <div class="logo-area"><div class="logo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5"/></svg></div><div><div class="logo-title">Patrimônio Familiar</div><div class="logo-sub">Gestão de Imóveis</div></div></div>
   <nav>
     <a class="nav-item" href="painel.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5"/></svg><span class="nav-texto">Imóveis</span></a>
+    <a class="nav-item active" href="contratos.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8M8 9h2"/></svg><span class="nav-texto">Contratos</span></a>
     <a class="nav-item" href="usuarios.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M17.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M16.5 14.6c2.6.3 4.4 2 5 4.9"/></svg><span class="nav-texto">Usuários</span></a>
     <a class="nav-item" href="relatorios.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20v-8M10 20V4M16 20v-6M22 20H2"/></svg><span class="nav-texto">Relatórios</span></a>
     <a class="nav-item" href="sugestoes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.6 1 1.5 1 2.5h6c0-1 .3-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg><span class="nav-texto">Sugestões</span></a>
-    <a class="nav-item active" href="contratos.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8M8 9h2"/></svg><span class="nav-texto">Contratos</span></a>
+
     <a class="nav-item" href="configuracoes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg><span class="nav-texto">Configurações</span></a>
   </nav><div class="sidebar-footer">Mais que imóveis,<br>é o nosso futuro.</div>
 </aside>
@@ -79,9 +116,9 @@
 <script>
 (function(){
   if(localStorage.getItem('logado')!=='sim'){window.location.href='index.html';return;}
-  const SUPABASE_URL='https://xkiswuhpgbifjshjmuvf.supabase.co';
-  const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhraXN3dWhwZ2JpZmpzaGptdXZmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg5ODk4OTksImV4cCI6MjA5NDU2NTg5OX0.MfDgb2Ie-iuHtaSHOvI1w_lL8B5yqlSujJL-PMKhKGg';
-  const client=(window.supabase&&SUPABASE_KEY!=='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhraXN3dWhwZ2JpZmpzaGptdXZmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg5ODk4OTksImV4cCI6MjA5NDU2NTg5OX0.MfDgb2Ie-iuHtaSHOvI1w_lL8B5yqlSujJL-PMKhKGg')?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+  const INJECTED_SUPABASE_URL='https://xkiswuhpgbifjshjmuvf.supabase.co';
+  const INJECTED_SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhraXN3dWhwZ2JpZmpzaGptdXZmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg5ODk4OTksImV4cCI6MjA5NDU2NTg5OX0.MfDgb2Ie-iuHtaSHOvI1w_lL8B5yqlSujJL-PMKhKGg';
+  const client=window.APP_SUPABASE_CLIENT || (window.supabase && INJECTED_SUPABASE_KEY!=='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhraXN3dWhwZ2JpZmpzaGptdXZmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg5ODk4OTksImV4cCI6MjA5NDU2NTg5OX0.MfDgb2Ie-iuHtaSHOvI1w_lL8B5yqlSujJL-PMKhKGg' ? window.supabase.createClient(INJECTED_SUPABASE_URL,INJECTED_SUPABASE_KEY) : null);
   const $=id=>document.getElementById(id);let country='BR';let purposeDefault='Residencial, para moradia do(a) locatário(a) e agregado familiar';let properties=[];let toastTimer;
   const ids=['propertyAddress','propertyDesc','purpose','cityForum','landlords','tenants','guarantors','startDate','endDate','renewal','rent','dueDay','paymentMethod','initialPayments','adjustment','guaranteeType','guaranteeValue','expenses','lateCharges','terminationFine','specialTerms','signatureDate','witnesses'];
   function esc(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}

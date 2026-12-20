@@ -45,9 +45,17 @@
             <div class="field-grid">
               <div class="campo full"><label for="nome">Nome do imóvel</label><input type="text" id="nome" oninput="toggleAluguel();document.getElementById('titulo').innerText=this.value||'Imóvel sem nome'"></div>
               <div class="campo full"><label for="endereco">Endereço completo</label><textarea id="endereco" oninput="document.getElementById('heroAddress').innerText=this.value||'Endereço não informado'"></textarea></div>
-              <div class="campo"><label for="rgi">Matrícula RGI</label><input type="text" id="rgi"></div>
-              <div class="campo"><label for="iptu">Inscrição IPTU</label><input type="text" id="iptu"></div>
-              <div class="campo full"><label for="saldo_devedor">Saldo devedor para quitação <span>(R$)</span></label><input type="text" id="saldo_devedor" placeholder="Ex.: 180.000,00 — deixe vazio se quitado"></div>
+              <div class="campo"><label for="pais">País / jurisdição</label><select id="pais" onchange="aoMudarPais()"><option value="">Selecione</option><option value="BR">Brasil</option><option value="PT">Portugal</option></select></div>
+              <div class="campo"><label for="moeda">Moeda nativa do imóvel</label><select id="moeda" onchange="atualizarResumoPatrimonial()"><option value="">Selecione</option><option value="BRL">BRL — Real</option><option value="EUR">EUR — Euro</option></select></div>
+              <div class="campo"><label for="rgi">Matrícula / registo predial</label><input type="text" id="rgi"></div>
+              <div class="campo"><label for="iptu">Identificação fiscal do imóvel</label><input type="text" id="iptu"></div>
+              <div class="campo"><label for="valor_aquisicao">Valor de aquisição</label><input type="text" id="valor_aquisicao" placeholder="Na moeda nativa do imóvel"></div>
+              <div class="campo"><label for="data_aquisicao">Data de aquisição</label><input type="date" id="data_aquisicao"></div>
+              <div class="campo"><label for="valor_avaliacao">Avaliação mais recente</label><input type="text" id="valor_avaliacao" placeholder="Valor informado por você"></div>
+              <div class="campo"><label for="data_avaliacao">Data da avaliação</label><input type="date" id="data_avaliacao"></div>
+              <div class="campo"><label for="saldo_devedor">Saldo devedor para quitação</label><input type="text" id="saldo_devedor" oninput="atualizarResumoPatrimonial()" placeholder="Deixe vazio se quitado"></div>
+              <div class="campo"><label for="moeda_saldo_devedor">Moeda do saldo devedor</label><select id="moeda_saldo_devedor" onchange="atualizarResumoPatrimonial()"><option value="BRL">BRL — Real</option><option value="EUR">EUR — Euro</option></select></div>
+              <div class="campo full"><div class="reajuste-box reajuste-neutro" id="resumoPatrimonial">Informe avaliação e saldo para ver uma posição líquida estimada.</div></div>
             </div>
           </section>
           <section class="panel-card rental-panel">
@@ -57,7 +65,9 @@
               <div class="field-grid">
                 <div class="campo"><label for="valor_aluguel">Valor do aluguel</label><input type="text" id="valor_aluguel" oninput="atualizarResumoLocacao()"></div>
                 <div class="campo"><label for="inquilino">Inquilino atual</label><input type="text" id="inquilino"></div>
-                <div class="campo"><label for="ultimo_pagamento">Último pagamento</label><input type="date" id="ultimo_pagamento"></div>
+                <div class="campo"><label for="ultimo_pagamento">Último pagamento (informativo)</label><input type="date" id="ultimo_pagamento"></div>
+                <div class="campo"><label for="dia_vencimento">Dia de vencimento mensal</label><input type="number" id="dia_vencimento" min="1" max="31" placeholder="Ex.: 5"></div>
+                <div class="campo"><label for="inicio_controle_cobranca">Controlar a partir da competência</label><input type="month" id="inicio_controle_cobranca"><div class="hint">Use o mês em que o valor de aluguel atual começou a valer. Isso evita marcar meses antigos como dívida após reajustes anteriores.</div></div>
                 <div class="campo"><label for="data_assinatura">Data de assinatura do contrato</label><input type="date" id="data_assinatura" onchange="atualizarReajuste()"></div>
                 <div class="campo"><label for="data_ultimo_reajuste">Último reajuste realizado</label><input type="date" id="data_ultimo_reajuste" onchange="atualizarReajuste()"></div>
                 <div class="campo full"><div class="reajuste-box reajuste-neutro" id="reajusteBox"></div><button class="btn reajuste-btn" onclick="marcarReajuste()">Marcar reajuste como realizado</button></div>
@@ -168,6 +178,44 @@
     );
   }
 
+  function currencyCode(){return document.getElementById("moeda").value || "BRL";}
+  function formatarMoeda(valor, moeda=currencyCode()){
+    const code=moeda==="EUR"?"EUR":"BRL";
+    return new Intl.NumberFormat(code==="EUR"?"pt-PT":"pt-BR",{style:"currency",currency:code}).format(Number(valor)||0);
+  }
+  function paisLegado(data){
+    if(data.pais) return data.pais;
+    const text=((data.nome||"")+" "+(data.endereco||"")+" "+(data.slug||"")).toLowerCase();
+    return text.includes("porto")?"PT":"";
+  }
+  function moedaLegado(data){
+    if(data.moeda) return data.moeda;
+    return paisLegado(data)==="PT"?"EUR":"";
+  }
+  function aoMudarPais(){
+    const pais=document.getElementById("pais").value;
+    const moeda=document.getElementById("moeda");
+    moeda.value=pais==="PT"?"EUR":(pais==="BR"?"BRL":"");
+    atualizarResumoPatrimonial();
+  }
+  function atualizarResumoPatrimonial(){
+    const moeda=currencyCode();
+    const moedaDivida=document.getElementById("moeda_saldo_devedor").value || "BRL";
+    const saldo=parseValor(document.getElementById("saldo_devedor").value);
+    const avaliacao=parseValor(document.getElementById("valor_avaliacao").value);
+    const box=document.getElementById("resumoPatrimonial");
+    if(!moeda){box.className="reajuste-box reajuste-neutro";box.textContent="Selecione país/moeda do imóvel antes de calcular a posição patrimonial.";return;}
+    if(avaliacao==null){box.className="reajuste-box reajuste-neutro";box.textContent="Informe uma avaliação e confirme a moeda da dívida para ver uma posição líquida estimada.";return;}
+    if(saldo!=null && saldo>0 && moeda && moeda!==moedaDivida){
+      box.className="reajuste-box reajuste-neutro";
+      box.innerHTML="<strong>Avaliação:</strong> "+escapeHtml(formatarMoeda(avaliacao,moeda))+" · <strong>dívida:</strong> "+escapeHtml(formatarMoeda(saldo,moedaDivida))+". Moedas diferentes: não subtraímos nem convertemos automaticamente.";
+      return;
+    }
+    const liquido=avaliacao-(saldo||0);
+    box.className="reajuste-box "+(liquido<0?"reajuste-pendente":"reajuste-ok");
+    box.innerHTML="<strong>Posição líquida estimada:</strong> "+escapeHtml(formatarMoeda(liquido,moeda))+" (avaliação informada menos saldo devedor). Não é uma avaliação de mercado nem inclui quotas de coproprietários.";
+  }
+
   function calcularReajuste(dataAssinatura, dataUltimoReajuste){
 
     if(!dataAssinatura) return null;
@@ -270,9 +318,11 @@
     const endereco =
       document.getElementById("endereco").value.toLowerCase();
     const slugTexto = (slug || "").toLowerCase();
-    return nome.includes("porto") ||
-           endereco.includes("porto") ||
-           slugTexto.includes("porto");
+    const pais=document.getElementById("pais")?.value;
+    const moeda=document.getElementById("moeda")?.value;
+    if(pais) return pais==="PT";
+    if(moeda) return moeda==="EUR";
+    return nome.includes("porto") || endereco.includes("porto") || slugTexto.includes("porto");
   }
 
   function atualizarResumoLocacao(){
@@ -287,9 +337,7 @@
     if(!alugado){ valorEl.textContent = "—"; return; }
     const numero = parseValor(valor);
     if(numero == null){ valorEl.textContent = valor ? valor : "Valor não informado"; return; }
-    valorEl.textContent = verificarPorto()
-      ? new Intl.NumberFormat("pt-PT", {style:"currency", currency:"EUR"}).format(numero)
-      : formatarBRL(numero);
+    valorEl.textContent = formatarMoeda(numero,currencyCode());
   }
 
   function toggleAluguel(){
@@ -364,13 +412,22 @@
     document.getElementById("nome").value = data.nome || "";
     document.getElementById("endereco").value = data.endereco || "";
     document.getElementById("heroAddress").innerText = data.endereco || "Endereço não informado";
+    document.getElementById("pais").value = paisLegado(data);
+    document.getElementById("moeda").value = moedaLegado(data);
+    document.getElementById("valor_aquisicao").value = data.valor_aquisicao != null ? Number(data.valor_aquisicao).toLocaleString(document.getElementById("moeda").value==="EUR"?"pt-PT":"pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}) : "";
+    document.getElementById("data_aquisicao").value = data.data_aquisicao || "";
+    document.getElementById("valor_avaliacao").value = data.valor_avaliacao != null ? Number(data.valor_avaliacao).toLocaleString(document.getElementById("moeda").value==="EUR"?"pt-PT":"pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}) : "";
+    document.getElementById("data_avaliacao").value = data.data_avaliacao || "";
+    document.getElementById("valor_aquisicao").addEventListener("input", atualizarResumoPatrimonial);
+    document.getElementById("valor_avaliacao").addEventListener("input", atualizarResumoPatrimonial);
     document.getElementById("rgi").value = data.rgi;
     document.getElementById("iptu").value = data.iptu;
 
+    document.getElementById("moeda_saldo_devedor").value = data.moeda_saldo_devedor || "BRL";
     document.getElementById("saldo_devedor").value =
       data.saldo_devedor != null
         ? Number(data.saldo_devedor).toLocaleString(
-            "pt-BR",
+            data.moeda_saldo_devedor === "EUR" ? "pt-PT" : "pt-BR",
             { minimumFractionDigits: 2, maximumFractionDigits: 2 }
           )
         : "";
@@ -387,6 +444,9 @@
       data.data_assinatura || "";
     document.getElementById("data_ultimo_reajuste").value =
       data.data_ultimo_reajuste || "";
+    document.getElementById("dia_vencimento").value = data.dia_vencimento || "";
+    document.getElementById("inicio_controle_cobranca").value = data.inicio_controle_cobranca ? String(data.inicio_controle_cobranca).slice(0,7) : "";
+    atualizarResumoPatrimonial();
 
     if(data.foto_url){
       const img = document.getElementById("fotoPreview");
@@ -905,10 +965,17 @@ Deseja continuar?`;
       .update({
         nome: document.getElementById("nome").value,
         endereco: document.getElementById("endereco").value,
+        pais: document.getElementById("pais").value || null,
+        moeda: document.getElementById("moeda").value || null,
+        valor_aquisicao: parseValor(document.getElementById("valor_aquisicao").value),
+        data_aquisicao: document.getElementById("data_aquisicao").value || null,
+        valor_avaliacao: parseValor(document.getElementById("valor_avaliacao").value),
+        data_avaliacao: document.getElementById("data_avaliacao").value || null,
         rgi: document.getElementById("rgi").value,
         iptu: document.getElementById("iptu").value,
         saldo_devedor:
           parseValor(document.getElementById("saldo_devedor").value),
+        moeda_saldo_devedor: document.getElementById("moeda_saldo_devedor").value || null,
         alugado: alugado,
         valor_aluguel: document.getElementById("valor_aluguel").value,
         ultimo_pagamento:
@@ -917,14 +984,16 @@ Deseja continuar?`;
         data_assinatura:
           document.getElementById("data_assinatura").value || null,
         data_ultimo_reajuste:
-          document.getElementById("data_ultimo_reajuste").value || null
+          document.getElementById("data_ultimo_reajuste").value || null,
+        dia_vencimento: document.getElementById("dia_vencimento").value ? Number(document.getElementById("dia_vencimento").value) : null,
+        inicio_controle_cobranca: document.getElementById("inicio_controle_cobranca").value ? document.getElementById("inicio_controle_cobranca").value+"-01" : null
       })
       .eq("id", imovelId);
 
     if(error){
       console.log(error);
       document.getElementById("status").innerText =
-        "Erro ao salvar: " + error.message;
+        "Erro ao salvar. Confirme se a migração SQL 20261220_patrimonio_internacional_cobrancas.sql foi aplicada. Detalhe: " + error.message;
       return;
     }
 
@@ -944,5 +1013,5 @@ Deseja continuar?`;
   carregarImovel();
 
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6d0533aa9f298a5',t:'MTc5Nzc4NzMwNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6d0533aa9f298a5',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>

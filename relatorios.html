@@ -707,11 +707,10 @@
   }
 
   function ehPorto(imovel){
-    const texto = (
-      (imovel.nome || "") + " " +
-      (imovel.endereco || "") + " " +
-      (imovel.slug || "")
-    ).toLowerCase();
+    if(imovel.moeda) return imovel.moeda === "EUR";
+    if(imovel.pais) return imovel.pais === "PT";
+    // Compatibilidade temporária com registos antigos; configurar país/moeda na ficha.
+    const texto = ((imovel.nome || "") + " " + (imovel.endereco || "") + " " + (imovel.slug || "")).toLowerCase();
     return texto.includes("porto");
   }
 
@@ -794,7 +793,7 @@
     const { data: imoveis } =
       await supabaseClient
       .from("imoveis")
-      .select("id, nome, slug, endereco, valor_aluguel, ativo")
+      .select("id, nome, slug, endereco, valor_aluguel, ativo, pais, moeda")
       .order("nome");
 
     todosImoveis = imoveis || [];

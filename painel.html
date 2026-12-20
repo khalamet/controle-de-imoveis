@@ -265,6 +265,18 @@
     }
 
     .alerta-reajuste strong{ color:#ffffff; }
+    .alertas-cobranca{padding:16px 40px 0;display:grid;gap:10px}
+    .cobranca-card{border:1px solid rgba(255,255,255,.1);border-radius:14px;background:#101a2c;padding:15px 18px;color:#e2e8f0}
+    .cobranca-card.atraso{border-color:rgba(239,68,68,.42);background:linear-gradient(100deg,rgba(127,29,29,.25),#101a2c 70%)}
+    .cobranca-card.proximo{border-color:rgba(245,158,11,.35);background:linear-gradient(100deg,rgba(120,53,15,.22),#101a2c 70%)}
+    .cobranca-card.config{border-color:rgba(59,130,246,.35)}
+    .cobranca-head{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:700}
+    .cobranca-head small{font-weight:400;color:#94a3b8}
+    .cobranca-meta{margin-top:6px;color:#cbd5e1;font-size:13px;line-height:1.55}
+    .cobranca-meses{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+    .cobranca-mes{font-size:11px;padding:4px 8px;border-radius:999px;background:rgba(239,68,68,.14);color:#fecaca;border:1px solid rgba(239,68,68,.2)}
+    .cobranca-mes.parcial{background:rgba(245,158,11,.13);color:#fde68a;border-color:rgba(245,158,11,.22)}
+    .cobranca-link{color:#fbbf24;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}
 
     /* ---------- GRADE DE IMÓVEIS ---------- */
 
@@ -646,6 +658,7 @@
 
   <div class="feedback-novo" id="feedbackNovoImovel" role="status" aria-live="polite"></div>
   <div class="alertas-wrap" id="alertas"></div>
+  <div class="alertas-cobranca" id="alertasCobranca" aria-live="polite"></div>
 
   <section class="grade" id="grade">
     <div class="vazio">Carregando imóveis...</div>
@@ -663,8 +676,10 @@
       <div class="modal-grid">
         <div class="modal-field full"><label for="novoNome">Nome do imóvel *</label><input id="novoNome" name="nome" required maxlength="120" placeholder="Ex.: Apartamento Tijuca"></div>
         <div class="modal-field full"><label for="novoEndereco">Endereço completo *</label><textarea id="novoEndereco" name="endereco" required maxlength="500" placeholder="Rua, número, complemento, bairro, cidade e CEP"></textarea></div>
-        <div class="modal-field"><label for="novoRgi">Matrícula RGI</label><input id="novoRgi" name="rgi" maxlength="120" placeholder="Opcional"></div>
-        <div class="modal-field"><label for="novoIptu">Inscrição IPTU</label><input id="novoIptu" name="iptu" maxlength="120" placeholder="Opcional"></div>
+        <div class="modal-field"><label for="novoPais">País do imóvel *</label><select id="novoPais" name="pais" required><option value="">Selecione</option><option value="BR">Brasil</option><option value="PT">Portugal</option></select></div>
+        <div class="modal-field"><label for="novoMoeda">Moeda nativa *</label><select id="novoMoeda" name="moeda" required><option value="">Selecione país primeiro</option><option value="BRL">BRL — Real</option><option value="EUR">EUR — Euro</option></select></div>
+        <div class="modal-field"><label for="novoRgi">Matrícula / registo predial</label><input id="novoRgi" name="rgi" maxlength="120" placeholder="Opcional"></div>
+        <div class="modal-field"><label for="novoIptu">Identificação fiscal do imóvel</label><input id="novoIptu" name="iptu" maxlength="120" placeholder="IPTU / artigo matricial; opcional"></div>
       </div>
       <div class="modal-error" id="erroNovoImovel" role="alert"></div>
       <div class="modal-actions"><button class="modal-cancel" type="button" onclick="fecharModalNovoImovel()">Cancelar</button><button class="modal-submit" id="btnSalvarNovoImovel" type="submit">Criar imóvel</button></div>
@@ -720,6 +735,112 @@
       "pt-BR",
       { minimumFractionDigits: 2, maximumFractionDigits: 2 }
     );
+  }
+
+  function formatarMoedaImovel(valor, moeda){
+    const code = moeda === "EUR" ? "EUR" : "BRL";
+    const locale = code === "EUR" ? "pt-PT" : "pt-BR";
+    return new Intl.NumberFormat(locale,{style:"currency",currency:code}).format(Number(valor)||0);
+  }
+
+  function dataLocalISO(d){
+    const x = new Date(d.getTime() - d.getTimezoneOffset()*60000);
+    return x.toISOString().slice(0,10);
+  }
+
+  function competenciaSeguinte(comp){
+    const [ano,mes]=comp.split("-").map(Number);
+    const d=new Date(ano,mes,1);
+    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+  }
+
+  function formatarCompetencia(comp){
+    const [ano,mes]=comp.split("-").map(Number);
+    return new Date(ano,mes-1,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
+  }
+
+  function dataVencimentoCompetencia(comp,dia){
+    const [ano,mes]=comp.split("-").map(Number);
+    const ultimoDia=new Date(ano,mes,0).getDate();
+    return new Date(ano,mes-1,Math.min(Number(dia),ultimoDia));
+  }
+
+  function diferencaDias(inicio,fim){
+    const a=new Date(inicio.getFullYear(),inicio.getMonth(),inicio.getDate());
+    const b=new Date(fim.getFullYear(),fim.getMonth(),fim.getDate());
+    return Math.floor((b-a)/86400000);
+  }
+
+  async function carregarAlertasCobranca(imoveis){
+    const area=document.getElementById("alertasCobranca");
+    const locados=(imoveis||[]).filter(i=>i.alugado && i.ativo!==false);
+    if(!locados.length){area.innerHTML="";return;}
+    const {data:pagamentos,error}=await supabaseClient.from("pagamentos")
+      .select("imovel_id,competencia,valor,moeda").order("competencia",{ascending:true});
+    if(error){
+      console.warn("Não foi possível carregar pagamentos para os alertas",error);
+      area.innerHTML='<div class="cobranca-card config"><div class="cobranca-head">Avisos de cobrança indisponíveis</div><div class="cobranca-meta">Não foi possível consultar os lançamentos de pagamento. Verifique a tabela pagamentos e suas permissões no Supabase.</div></div>';
+      return;
+    }
+    const hoje=new Date();hoje.setHours(0,0,0,0);
+    const mesAtual=hoje.getFullYear()+"-"+String(hoje.getMonth()+1).padStart(2,"0");
+    const porImovel=new Map();
+    (pagamentos||[]).forEach(p=>{
+      const currency=p.moeda||"BRL";
+      const key=String(p.imovel_id)+"|"+String(p.competencia).slice(0,7)+"|"+currency;
+      porImovel.set(key,(porImovel.get(key)||0)+(Number(p.valor)||0));
+    });
+    let cards=[];
+    for(const imovel of locados){
+      const href="imovel.html?id="+encodeURIComponent(imovel.slug||"");
+      const nome=escapeHtml(imovel.nome||"Imóvel");
+      const pais=imovel.pais;
+      const moeda=imovel.moeda;
+      const inicio=imovel.inicio_controle_cobranca;
+      const dia=Number(imovel.dia_vencimento);
+      const aluguel=Number(imovel.valor_aluguel)||0;
+      if(!pais || !moeda || !inicio || !Number.isInteger(dia) || dia<1 || dia>31 || aluguel<=0){
+        const faltam=[];if(!pais)faltam.push("país/jurisdição");if(!moeda)faltam.push("moeda");if(!dia)faltam.push("dia de vencimento");if(!inicio)faltam.push("início do controlo");if(aluguel<=0)faltam.push("valor do aluguel");
+        cards.push(`<div class="cobranca-card config"><div class="cobranca-head"><span>Configure os avisos · ${nome}</span><a class="cobranca-link" href="${href}">Abrir ficha →</a></div><div class="cobranca-meta">Para evitar alertas incorretos, complete: ${escapeHtml(faltam.join(", "))}. O início do controlo deve ser o primeiro mês em que o valor atual passou a valer.</div></div>`);
+        continue;
+      }
+      let comp=String(inicio).slice(0,7);
+      const faltantes=[];let limite=0;
+      while(comp<=mesAtual && limite<180){
+        const venc=dataVencimentoCompetencia(comp,dia);
+        const recebido=porImovel.get(String(imovel.id)+"|"+comp+"|"+moeda)||0;
+        const coberto=recebido+0.005>=aluguel;
+        if(!coberto){
+          const atraso=diferencaDias(venc,hoje);
+          const situacao=atraso>0?"atraso":"aguardando";
+          faltantes.push({comp,recebido,atraso,situacao,venc});
+        }
+        const [yy,mm]=String(inicio).slice(0,7).split("-").map(Number);
+        const idx=yy*12+(mm-1)+(++limite);
+        comp=Math.floor(idx/12)+"-"+String(idx%12+1).padStart(2,"0");
+      }
+      const vencAtual=dataVencimentoCompetencia(mesAtual,dia);
+      const diasAte=diferencaDias(hoje,vencAtual);
+      const pendentes=faltantes.filter(x=>x.situacao==="atraso");
+      const parcial=pendentes.filter(x=>x.recebido>0);
+      if(pendentes.length){
+        const pills=pendentes.map(x=>`<span class="cobranca-mes ${x.recebido>0?'parcial':''}">${escapeHtml(formatarCompetencia(x.comp))}: ${x.recebido>0?"parcial — "+formatarMoedaImovel(x.recebido,moeda):"sem pagamento"} · ${x.atraso}d atraso</span>`).join("");
+        const totalEmAberto=pendentes.reduce((s,x)=>s+Math.max(0,aluguel-x.recebido),0);
+        cards.push(`<div class="cobranca-card atraso"><div class="cobranca-head"><span>🔴 ${nome} · ${pendentes.length} competência(s) em atraso</span><a class="cobranca-link" href="${href}">Abrir ficha →</a></div><div class="cobranca-meta">Em aberto estimado: ${formatarMoedaImovel(totalEmAberto,moeda)}. ${parcial.length?"Há competência(s) com pagamento parcial.":"Nenhum pagamento integral registado nos meses abaixo."}</div><div class="cobranca-meses">${pills}</div></div>`);
+      }else{
+        const pagoMesAtual=(porImovel.get(String(imovel.id)+"|"+mesAtual+"|"+moeda)||0)+0.005>=aluguel;
+        const compProxima=pagoMesAtual?competenciaSeguinte(mesAtual):mesAtual;
+        const vencProximo=dataVencimentoCompetencia(compProxima,dia);
+        const diasProximo=diferencaDias(hoje,vencProximo);
+        if(compProxima>=String(inicio).slice(0,7) && diasProximo>=0){
+          const recebidoMes=porImovel.get(String(imovel.id)+"|"+compProxima+"|"+moeda)||0;
+          const titulo=pagoMesAtual?"próxima cobrança":"próximo vencimento";
+          const linhaPago=pagoMesAtual?"A competência atual está integralmente paga. ":"";
+          cards.push(`<div class="cobranca-card proximo"><div class="cobranca-head"><span>🟡 ${nome} · ${titulo}</span><a class="cobranca-link" href="${href}">Abrir ficha →</a></div><div class="cobranca-meta">${linhaPago}Vence em ${diasProximo===0?"hoje":""+diasProximo+" dia(s)"} (${vencProximo.toLocaleDateString("pt-BR")}) — competência ${escapeHtml(formatarCompetencia(compProxima))}. ${recebidoMes>0?"Recebido parcialmente: "+formatarMoedaImovel(recebidoMes,moeda)+" de "+formatarMoedaImovel(aluguel,moeda)+".":"Sem pagamento registado para essa competência."}</div></div>`);
+        }
+      }
+    }
+    area.innerHTML=cards.join("");
   }
 
   function calcularReajuste(dataAssinatura, dataUltimoReajuste){
@@ -797,8 +918,10 @@
     erroBox.style.display = "none";
     const nome = document.getElementById("novoNome").value.trim();
     const endereco = document.getElementById("novoEndereco").value.trim();
-    if(!nome || !endereco){
-      erroBox.textContent = "Informe o nome e o endereço do imóvel.";
+    const pais = document.getElementById("novoPais").value;
+    const moeda = document.getElementById("novoMoeda").value;
+    if(!nome || !endereco || !pais || !moeda){
+      erroBox.textContent = "Informe nome, endereço, país e moeda do imóvel.";
       erroBox.style.display = "block";
       return;
     }
@@ -809,6 +932,8 @@
       slug: slug,
       nome: nome,
       endereco: endereco,
+      pais: pais,
+      moeda: moeda,
       rgi: document.getElementById("novoRgi").value.trim() || null,
       iptu: document.getElementById("novoIptu").value.trim() || null,
       ativo: true,
@@ -851,6 +976,11 @@
     if(event.key === "Escape" && document.getElementById("modalNovoImovel").classList.contains("aberto")){
       fecharModalNovoImovel();
     }
+  });
+
+  document.getElementById("novoPais").addEventListener("change", event => {
+    const moeda = document.getElementById("novoMoeda");
+    moeda.value = event.target.value === "PT" ? "EUR" : (event.target.value === "BR" ? "BRL" : "");
   });
 
   function abrirImovel(slug){
@@ -909,6 +1039,7 @@
 
     if(!data || data.length === 0){
       alertas.innerHTML = "";
+      document.getElementById("alertasCobranca").innerHTML = "";
       grade.innerHTML =
         '<div class="vazio">Nenhum imóvel cadastrado ainda.</div>';
       return;
@@ -953,6 +1084,7 @@
     }
 
     alertas.innerHTML = htmlAlertas;
+    await carregarAlertasCobranca(data);
 
     /* ----- cards ----- */
 
@@ -971,7 +1103,7 @@
       const saldo = Number(imovel.saldo_devedor || 0);
 
       const linhaSaldo = saldo > 0
-        ? `<div class="card-saldo">Saldo p/ quitação: ${formatarBRL(saldo)}</div>`
+        ? `<div class="card-saldo">Saldo p/ quitação: ${formatarMoedaImovel(saldo, imovel.moeda_saldo_devedor || "BRL")}</div>`
         : "";
 
       let pills = "";

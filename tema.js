@@ -24,8 +24,16 @@
   } catch (_) {}
   aplicarTema(temaSalvo);
 
+  function atualizarSidebarCompacta(){
+    const lateral=document.querySelector(".sidebar, .side");
+    if(!lateral)return;
+    const largura=lateral.getBoundingClientRect().width;
+    const fixa=getComputedStyle(lateral).position==="fixed";
+    lateral.classList.toggle("theme-rail",fixa&&largura>0&&largura<=90);
+  }
+
   function montarControle(){
-    if (document.getElementById("themeToggle")) return;
+    if (document.getElementById("themeToggle")) { atualizarSidebarCompacta(); return; }
     const botao = document.createElement("button");
     botao.id = "themeToggle";
     botao.type = "button";
@@ -44,6 +52,8 @@
       document.body.appendChild(botao);
     }
     aplicarTema(root.getAttribute("data-theme"));
+    atualizarSidebarCompacta();
+    window.addEventListener("resize",atualizarSidebarCompacta,{passive:true});
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", montarControle, {once:true});

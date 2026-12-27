@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="tema.css?v=1">
 <script defer src="tema.js?v=1"></script>
 </head>
-<body><div class="shell">
+<body class="page-patrimonio"><div class="shell">
 <aside class="side"><div class="brand">Patrimônio Familiar<small>Gestão patrimonial e financeira</small></div><nav class="nav"><a href="painel.html">Imóveis</a><a class="active" href="patrimonio.html">Patrimônio</a><a href="contratos.html">Contratos</a><a href="relatorios.html">Relatórios</a><a href="usuarios.html">Usuários</a><a href="configuracoes.html">Configurações</a></nav><div class="side-foot">BRL e EUR exibidos separadamente. Sem conversão automática.</div></aside>
 <main class="main">
 <header class="topo"><div class="topo-esq"><div class="topo-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M5 10v10m7-10v10m7-10v10M3 20h18M4 7l8-4 8 4"/></svg></div><div><p class="eyebrow">Visão familiar</p><h1>Patrimônio e finanças</h1><p>Ativos, despesas e financiamentos da família num só lugar.</p></div></div><div class="topo-dir"><div class="usuario"><div class="avatar" id="userAvatar">U</div><span id="userInfo">Carregando conta…</span></div></div></header>
@@ -42,7 +42,7 @@ function dateAddMonths(date,months){const [y,m,d]=date.split('-').map(Number);co
 function fmtDate(v){return v?new Date(v+'T00:00:00').toLocaleDateString('pt-BR'):'—'}
 function familyOptions(){const opts=properties.map(p=>`<option value="${p.id}">${esc(p.nome)} · ${esc(p.moeda||'moeda pendente')}</option>`).join('');['moveProperty','loanProperty'].forEach(id=>$(id).innerHTML=opts||'<option value="">Cadastre imóvel</option>');}
 function tabEvents(){document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab-pane').forEach(p=>p.classList.toggle('active',p.id==='pane-'+b.dataset.tab));}));}
-async function init(){if(!sb){notice('Supabase não inicializado. Confira config.js.',true);return;}const {data:{user},error:userError}=await sb.auth.getUser();if(userError||!user){location.href='index.html';return;}$('userInfo').textContent=user.email||'Conta autenticada';$('userAvatar').textContent=(user.email?.trim()[0]||'U').toUpperCase();
+async function init(){if(!sb){notice('Supabase não inicializado. Confira config.js.',true);return;}const {data:{user},error:userError}=await sb.auth.getUser();if(userError||!user){location.href='index.html';return;}$('userInfo').textContent=user.email||'Conta autenticada';$('userAvatar').textContent=(user.email?.trim()[0]||'U').toUpperCase();$('userAvatar').title=user.email||'';
  const {data:familyId,error}=await sb.rpc('familia_id_atual');if(error){notice('Não consegui carregar o grupo familiar. Confira se a atualização do banco foi concluída: '+error.message,true);return;}
  if(!familyId){notice('O grupo familiar ainda não foi associado a esta conta. Peça ao administrador para concluir a configuração.',true);return;}
  $('app').classList.remove('hidden');tabEvents();await loadAll();}

@@ -754,15 +754,12 @@
     try{if(/^https?:\/\//i.test(raw)){const path=new URL(raw).pathname;const marker="/"+bucket+"/";const at=path.indexOf(marker);if(at<0)return "";raw=path.slice(at+marker.length);}return decodeURIComponent(raw.split("?")[0]).replace(/^\/+/,"");}catch(_){return "";}
   }
   async function urlStoragePrivada(bucket,value){
-    const path=extrairCaminhoStorage(bucket,value);if(!path)return "";
-    const storage=supabaseClient.storage.from(bucket);
-    const {data,error}=await storage.createSignedUrl(path,3600);
-    if(!error&&data?.signedUrl)return data.signedUrl;
-    console.warn("Link assinado de imagem indisponível; tentando URL pública",error);
-    // O bucket de imagens está público neste projeto; isso mantém compatibilidade
-    // com os objetos existentes enquanto as policies do Storage forem revisadas.
-    const {data:publicData}=storage.getPublicUrl(path);
-    return publicData?.publicUrl||"";
+    const path=extrairCaminhoStorage(bucket,value);
+    if(!path)return /^https?:\/\//i.test(String(value||""))?String(value):"";
+    // O bucket de imagens está público neste projeto; gere a URL pública sem
+    // uma chamada assinada que pode falhar por policy e impedir a ficha de carregar.
+    const {data}=supabaseClient.storage.from(bucket).getPublicUrl(path);
+    return data?.publicUrl||"";
   }
 
   function dataLocalISO(d){

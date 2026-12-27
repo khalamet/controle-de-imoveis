@@ -192,8 +192,14 @@
   }
   async function urlStorageAssinada(bucket,value){
     const path=caminhoStorage(bucket,value);if(!path)return "";
-    const {data,error}=await supabaseClient.storage.from(bucket).createSignedUrl(path,3600);
-    if(error){console.warn("Falha ao criar link temporário",error);return "";}return data?.signedUrl||"";
+    const storage=supabaseClient.storage.from(bucket);
+    const {data,error}=await storage.createSignedUrl(path,3600);
+    if(!error&&data?.signedUrl)return data.signedUrl;
+    console.warn("Link assinado indisponível; tentando URL pública do bucket",error);
+    // Os buckets contratos/imoveis estão públicos neste projeto; usar a URL pública
+    // permite exibir objetos legados quando a policy não autoriza criar URL assinada.
+    const {data:publicData}=storage.getPublicUrl(path);
+    return publicData?.publicUrl||"";
   }
   function paisLegado(data){
     if(data.pais) return data.pais;

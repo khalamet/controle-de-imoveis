@@ -554,6 +554,11 @@
       <span class="nav-texto">Imóveis</span>
     </div>
 
+    <div class="nav-item" onclick="window.location.href='patrimonio.html'">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M5 10v10m7-10v10m7-10v10M3 20h18M4 7l8-4 8 4"/></svg>
+      <span class="nav-texto">Patrimônio</span>
+    </div>
+
     <div class="nav-item" onclick="window.location.href='contratos.html'">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -741,6 +746,17 @@
     const code = moeda === "EUR" ? "EUR" : "BRL";
     const locale = code === "EUR" ? "pt-PT" : "pt-BR";
     return new Intl.NumberFormat(locale,{style:"currency",currency:code}).format(Number(valor)||0);
+  }
+
+  function extrairCaminhoStorage(bucket,value){
+    if(!value)return "";
+    let raw=String(value);
+    try{if(/^https?:\/\//i.test(raw)){const path=new URL(raw).pathname;const marker="/"+bucket+"/";const at=path.indexOf(marker);if(at<0)return "";raw=path.slice(at+marker.length);}return decodeURIComponent(raw.split("?")[0]).replace(/^\/+/,"");}catch(_){return "";}
+  }
+  async function urlStoragePrivada(bucket,value){
+    const path=extrairCaminhoStorage(bucket,value);if(!path)return "";
+    const {data,error}=await supabaseClient.storage.from(bucket).createSignedUrl(path,3600);
+    if(error){console.warn("Link temporário de imagem indisponível",error);return "";}return data?.signedUrl||"";
   }
 
   function dataLocalISO(d){
@@ -947,6 +963,9 @@
       foto_url: null,
       contrato_url: null
     };
+    const {data:familiaId,error:familiaError}=await supabaseClient.rpc("familia_id_atual");
+    if(familiaError || !familiaId){erroBox.textContent="Inicialize o grupo familiar na aba Patrimônio antes de cadastrar imóveis.";erroBox.style.display="block";return;}
+    novo.familia_id=familiaId;
     botao.disabled = true;
     botao.textContent = "Criando...";
     try{
@@ -1030,6 +1049,16 @@
     const alertas =
       document.getElementById("alertas");
 
+    const {data:familiaId,error:familyError}=await supabaseClient.rpc("familia_id_atual");
+    if(familyError || !familiaId){
+      alertas.innerHTML='<div class="alerta-reajuste alerta-proximo"><span>Configure o grupo familiar e a segurança do acesso antes de continuar: <a href="patrimonio.html" style="color:#fbbf24;font-weight:700">Abrir Patrimônio →</a></span></div>';
+      grade.innerHTML='<div class="vazio">Conclua a configuração inicial do grupo familiar para carregar seus imóveis.</div>';
+      return;
+    }
+    const {data:ehAdmin}=await supabaseClient.rpc("e_admin_familia");
+    const botaoNovo=document.querySelector(".btn-adicionar-imovel");
+    if(botaoNovo)botaoNovo.style.display=ehAdmin?"inline-flex":"none";
+
     if(error){
       console.log(error);
       grade.innerHTML =
@@ -1088,7 +1117,10 @@
 
     /* ----- cards ----- */
 
-    grade.innerHTML = data.map(imovel => {
+    const imoveisCards=await Promise.all(data.map(async imovel=>({
+      ...imovel, foto_assinada:imovel.foto_url?await urlStoragePrivada("imoveis",imovel.foto_url):""
+    })));
+    grade.innerHTML = imoveisCards.map(imovel => {
 
       const alugado = !!imovel.alugado;
 
@@ -1096,8 +1128,8 @@
         ? '<span class="badge alugado"><span class="ponto"></span>Alugado</span>'
         : '<span class="badge disponivel"><span class="ponto"></span>Disponível</span>';
 
-      const foto = imovel.foto_url
-        ? `<div class="card-foto" style="background-image:url('${escapeHtml(imovel.foto_url)}')">${badge}</div>`
+      const foto = imovel.foto_assinada
+        ? `<div class="card-foto" style="background-image:url('${escapeHtml(imovel.foto_assinada)}')">${badge}</div>`
         : `<div class="card-foto sem-foto">${ICONE_CASA}${badge}</div>`;
 
       const saldo = Number(imovel.saldo_devedor || 0);

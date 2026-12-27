@@ -144,6 +144,7 @@
 
   let imovelId = null;
   let imovelAtivo = true;
+  let contratoLegadoUrl = "";
 
   const CORES_TIPO = {
     "RGI": "doc-roxo",
@@ -191,15 +192,13 @@
     try{if(/^https?:\/\//i.test(raw)){const path=new URL(raw).pathname;const marker="/"+bucket+"/";const at=path.indexOf(marker);if(at<0)return "";raw=path.slice(at+marker.length);}return decodeURIComponent(raw.split("?")[0]).replace(/^\/+/,"");}catch(_){return "";}
   }
   async function urlStorageAssinada(bucket,value){
-    const path=caminhoStorage(bucket,value);if(!path)return "";
-    const storage=supabaseClient.storage.from(bucket);
-    const {data,error}=await storage.createSignedUrl(path,3600);
-    if(!error&&data?.signedUrl)return data.signedUrl;
-    console.warn("Link assinado indisponível; tentando URL pública do bucket",error);
-    // Os buckets contratos/imoveis estão públicos neste projeto; usar a URL pública
-    // permite exibir objetos legados quando a policy não autoriza criar URL assinada.
-    const {data:publicData}=storage.getPublicUrl(path);
-    return publicData?.publicUrl||"";
+    const path=caminhoStorage(bucket,value);
+    if(!path)return /^https?:\/\//i.test(String(value||""))?String(value):"";
+    // Neste projeto, contratos e fotos estão em buckets públicos. Use getPublicUrl
+    // diretamente: a tentativa de createSignedUrl dependia de policy e podia
+    // atrasar o carregamento inteiro da ficha, inclusive a lista de documentos.
+    const {data}=supabaseClient.storage.from(bucket).getPublicUrl(path);
+    return data?.publicUrl||"";
   }
   function paisLegado(data){
     if(data.pais) return data.pais;
@@ -417,6 +416,7 @@
 
     imovelId = data.id;
     imovelAtivo = data.ativo !== false;
+    contratoLegadoUrl = data.contrato_url || "";
 
     const {data:podeEditar}=await supabaseClient.rpc("pode_editar_imovel",{p_imovel_id:imovelId});
     if(podeEditar===false){
@@ -491,51 +491,19 @@
   /* ---------- DOCUMENTOS ---------- */
 
   async function carregarDocumentos(){
+    const lista=document.getElementById("listaDocumentos");
+    lista.innerHTML='<div class="vazio-docs">Carregando documentos...</div>';
+    const {data,error}=await supabaseClient.from("documentos").select("*").eq("imovel_id",imovelId).order("criado_em",{ascending:false});
+    if(error){console.error("Erro ao carregar documentos do imóvel",error);lista.innerHTML='<div class="vazio-docs">Erro ao carregar documentos.</div>';return;}
 
-    const { data, error } =
-      await supabaseClient
-      .from("documentos")
-      .select("*")
-      .eq("imovel_id", imovelId)
-      .order("criado_em", { ascending: false });
-
-    const lista = document.getElementById("listaDocumentos");
-
-    if(error){
-      console.log(error);
-      lista.innerHTML =
-        '<div class="vazio-docs">Erro ao carregar documentos.</div>';
-      return;
-    }
-
-    if(!data || data.length === 0){
-      lista.innerHTML =
-        '<div class="vazio-docs">Nenhum documento enviado ainda. Envie o RGI, a escritura, o carnê do IPTU ou outros arquivos deste imóvel.</div>';
-      return;
-    }
+    // Contratos antigos estão guardados em imoveis.contrato_url, fora da tabela documentos.
+    // Exibi-los também nesta lista preserva o acesso ao arquivo já enviado.
+    const contratoLink=contratoLegadoUrl?await urlStorageAssinada("contratos",contratoLegadoUrl):"";
+    const contratoLegado=contratoLink?`<div class="doc-item"><span class="doc-badge ${CORES_TIPO["Contrato"]}">Contrato</span><div class="doc-info"><div class="doc-nome">Contrato de aluguel vigente</div><div class="doc-data">Arquivo já cadastrado no imóvel</div></div><div class="doc-acoes"><a class="doc-abrir" href="${escapeHtml(contratoLink)}" target="_blank" rel="noopener">Abrir</a></div></div>`:"";
+    if(!data||data.length===0){lista.innerHTML=contratoLegado||'<div class="vazio-docs">Nenhum documento enviado ainda. Envie o RGI, a escritura, o carnê do IPTU ou outros arquivos deste imóvel.</div>';return;}
 
     const docsAssinados=await Promise.all(data.map(async d=>({...d,link:await urlStorageAssinada("documentos",d.url)})));
-    lista.innerHTML = docsAssinados.map(d => `
-      <div class="doc-item">
-        <span class="doc-badge ${CORES_TIPO[d.tipo] || "doc-cinza"}">
-          ${escapeHtml(d.tipo)}
-        </span>
-        <div class="doc-info">
-          <div class="doc-nome">${escapeHtml(d.nome)}</div>
-          <div class="doc-data">
-            Enviado em ${new Date(d.criado_em).toLocaleDateString("pt-BR")}
-          </div>
-        </div>
-        <div class="doc-acoes">
-          ${d.link?`<a class="doc-abrir" href="${escapeHtml(d.link)}" target="_blank" rel="noopener">Abrir</a>`:'<span class="doc-abrir">Link indisponível</span>'}
-          <button
-            class="doc-excluir"
-            onclick="excluirDocumento(${d.id}, '${escapeHtml(d.url)}')">
-            Excluir
-          </button>
-        </div>
-      </div>
-    `).join("");
+    lista.innerHTML=contratoLegado+docsAssinados.map(d=>`<div class="doc-item"><span class="doc-badge ${CORES_TIPO[d.tipo]||"doc-cinza"}">${escapeHtml(d.tipo)}</span><div class="doc-info"><div class="doc-nome">${escapeHtml(d.nome)}</div><div class="doc-data">Enviado em ${new Date(d.criado_em).toLocaleDateString("pt-BR")}</div></div><div class="doc-acoes">${d.link?`<a class="doc-abrir" href="${escapeHtml(d.link)}" target="_blank" rel="noopener">Abrir</a>`:'<span class="doc-abrir">Link indisponível</span>'}<button class="doc-excluir" onclick="excluirDocumento(${d.id}, '${escapeHtml(d.url)}')">Excluir</button></div></div>`).join("");
   }
 
   async function uploadDocumento(){

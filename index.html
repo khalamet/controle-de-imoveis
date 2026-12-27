@@ -100,9 +100,6 @@
       background:#15803d;
     }
 
-    .btn-cadastro{width:100%;padding:8px 4px;margin-top:8px;border:0;background:transparent;color:#e2e8f0;font-size:13px;text-decoration:underline;cursor:pointer}
-    .btn-cadastro:hover{background:transparent;color:#fbbf24}
-
     .erro{
       color:#fca5a5;
       text-align:center;
@@ -138,7 +135,6 @@
   </div>
 
   <button type="submit">Entrar</button>
-  <button type="button" class="btn-cadastro" onclick="criarConta()">Sou convidado — criar conta</button>
 
   <div class="erro" id="erro">
     Email ou senha incorretos
@@ -186,24 +182,6 @@
     localStorage.setItem("logado", "sim");
     localStorage.setItem("usuarioLogado", email);
     window.location.href = "painel.html";
-  }
-
-  async function criarConta(){
-    const email=document.getElementById("email").value.trim();
-    const senha=document.getElementById("senha").value;
-    const erroDiv=document.getElementById("erro");
-    erroDiv.style.display="none";
-    if(!email || !senha){erroDiv.textContent="Preencha e-mail e senha para criar a conta.";erroDiv.style.display="block";return;}
-    const {data,error}=await supabaseClient.auth.signUp({email,password:senha});
-    if(error){erroDiv.textContent=error.message;erroDiv.style.display="block";return;}
-    if(data.session){
-      localStorage.setItem("logado","sim");
-      localStorage.setItem("usuarioLogado",email);
-      window.location.href="patrimonio.html";
-      return;
-    }
-    erroDiv.textContent="Conta criada. Confirme o e-mail se o Supabase solicitar e entre usando o mesmo e-mail que recebeu o acesso.";
-    erroDiv.style.display="block";
   }
 
 </script>
